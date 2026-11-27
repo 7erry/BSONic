@@ -1,19 +1,21 @@
 ---
 title: DB Cache Proxy
-description: PostgreSQL query caching proxy — cache SELECT results, serve hits at 5M+ ops/sec without touching the database.
+description: MongoDB Atlas OP_MSG cache proxy, plus the PostgreSQL wire proxy for postgres:// URLs.
 order: 6
 ---
 
 ## Overview
 
-FyroDB includes a built-in PostgreSQL query caching proxy. Your application connects to FyroDB's proxy port instead of directly to PostgreSQL — using identical PostgreSQL wire protocol, so no driver, ORM, or code changes are needed. When a SELECT query arrives, FyroDB checks its in-memory cache. A cache hit returns in microseconds with no database involvement. A miss forwards to the real PostgreSQL upstream, caches the result, and returns normally.
+Redis2Mongo can proxy MongoDB Atlas over OP_MSG (`find`, `insert`, `update`, `delete`; find cache dropped on writes to that collection) when `--db-upstream` is `mongodb://` or `mongodb+srv://`. `postgres://` and `postgresql://` keep the PostgreSQL query cache below.
+
+Redis2Mongo includes a built-in PostgreSQL query caching proxy. Your application connects to Redis2Mongo's proxy port instead of directly to PostgreSQL — using identical PostgreSQL wire protocol, so no driver, ORM, or code changes are needed. When a SELECT query arrives, Redis2Mongo checks its in-memory cache. A cache hit returns in microseconds with no database involvement. A miss forwards to the real PostgreSQL upstream, caches the result, and returns normally.
 
 Both the KV engine and the proxy run in the same process on separate threads — neither can block the other.
 
 ## How It Works
 
 ```
-App ──► FyroDB Proxy (port 5432, PostgreSQL wire protocol)
+App ──► Redis2Mongo Proxy (port 5432, PostgreSQL wire protocol)
               │
               ▼
         Cache lookup (fingerprint = SQL + params + session context)
@@ -36,7 +38,7 @@ Change one environment variable in your application — that is the entire migra
 # Before — direct to Postgres
 DATABASE_URL=postgres://appuser:secret@postgres-host:5432/mydb
 
-# After — through FyroDB proxy (identical wire protocol)
+# After — through Redis2Mongo proxy (identical wire protocol)
 DATABASE_URL=postgres://appuser:secret@fyrodb-host:5432/mydb
 ```
 
@@ -65,13 +67,13 @@ ds.setUrl("jdbc:postgresql://fyrodb:5432/mydb");
 
 ## Cache Invalidation
 
-FyroDB parses every query and tracks which tables it touches. When a write reaches the database — INSERT, UPDATE, DELETE, or DDL on table `users` — FyroDB atomically invalidates every cached result that involved `users`. No manual cache busting, no stale reads after writes.
+Redis2Mongo parses every query and tracks which tables it touches. When a write reaches the database — INSERT, UPDATE, DELETE, or DDL on table `users` — Redis2Mongo atomically invalidates every cached result that involved `users`. No manual cache busting, no stale reads after writes.
 
 ```sql
 -- First SELECT: cache miss, forwarded to Postgres, result cached
 SELECT id, name, email FROM users WHERE id = 42;
 
--- Write: FyroDB invalidates all cached results that touched "users"
+-- Write: Redis2Mongo invalidates all cached results that touched "users"
 UPDATE users SET name = 'Alice' WHERE id = 42;
 
 -- Next SELECT: cache miss again (invalidated), goes to Postgres, re-cached
@@ -93,7 +95,7 @@ GROUP BY u.name;
 
 ## Extended Protocol and Prepared Statements
 
-FyroDB fully supports the PostgreSQL extended protocol — the binary protocol used by prepared statements and parameterized queries. Parameters are part of the cache key fingerprint, so each unique combination is cached independently:
+Redis2Mongo fully supports the PostgreSQL extended protocol — the binary protocol used by prepared statements and parameterized queries. Parameters are part of the cache key fingerprint, so each unique combination is cached independently:
 
 ```sql
 -- Cached as two separate entries — different parameter values
@@ -121,11 +123,11 @@ FYRODB_PROXY_MODE=cache-only
 # No FYRODB_PROXY_UPSTREAM_URL needed — any miss is an immediate error
 ```
 
-Cache-only is also the right choice when FyroDB is your primary database (backed by the KV engine) and you use the proxy purely as a query-result serving layer.
+Cache-only is also the right choice when Redis2Mongo is your primary database (backed by the KV engine) and you use the proxy purely as a query-result serving layer.
 
 ## Proxy-Only Mode
 
-If you only need the PostgreSQL query caching proxy — no Redis KV, no RESP port — you can run FyroDB in proxy-only mode. The KV engine still starts internally (the proxy cache uses the same store), but you simply don't expose or use the KV port.
+If you only need the PostgreSQL query caching proxy — no Redis KV, no RESP port — you can run Redis2Mongo in proxy-only mode. The KV engine still starts internally (the proxy cache uses the same store), but you simply don't expose or use the KV port.
 
 ### Minimal proxy-only config
 
@@ -174,7 +176,7 @@ services:
 
 ### Docker Compose — proxy only, cache-only (no upstream, pre-warmed)
 
-Use this when your app populates the cache via the FyroDB API and queries only ever come from cache — no database needed at all:
+Use this when your app populates the cache via the Redis2Mongo API and queries only ever come from cache — no database needed at all:
 
 ```yaml
 services:
@@ -221,7 +223,7 @@ Fingerprints are keyed: they are computed with SipHash under a 128-bit key drawn
 
 ## Cache Purge
 
-FyroDB's proxy cache and KV engine share the same in-memory store. Proxy results are stored under the key prefix `db:` (configurable via `FYRODB_PROXY_KEY_PREFIX`). This means you have precise control over what you purge.
+Redis2Mongo's proxy cache and KV engine share the same in-memory store. Proxy results are stored under the key prefix `db:` (configurable via `FYRODB_PROXY_KEY_PREFIX`). This means you have precise control over what you purge.
 
 ### Purge only the proxy cache (keep KV data)
 
@@ -245,7 +247,7 @@ redis-cli -p 8000 --scan --pattern "db:*" | \
 redis-cli -p 8000 FLUSHALL
 ```
 
-Or via the `FYRODB_PROXY_FLUSH_ON_START` env var — proxy cache is cleared automatically every time FyroDB starts:
+Or via the `FYRODB_PROXY_FLUSH_ON_START` env var — proxy cache is cleared automatically every time Redis2Mongo starts:
 
 ```bash
 FYRODB_PROXY_FLUSH_ON_START=true
@@ -253,7 +255,7 @@ FYRODB_PROXY_FLUSH_ON_START=true
 
 ### Purge a specific table's cached results
 
-When you need to manually invalidate results for a specific table (e.g. after a bulk load outside of FyroDB):
+When you need to manually invalidate results for a specific table (e.g. after a bulk load outside of Redis2Mongo):
 
 ```bash
 # Invalidate everything that touched the "users" table

@@ -1,8 +1,8 @@
-# FyroDB — Architecture
+# Redis2Mongo — Architecture
 
 ## Overview
 
-FyroDB is a two-engine system in a single Rust binary:
+Redis2Mongo is a two-engine system in a single Rust binary:
 
 **KV Engine** — Redis-compatible in-memory key-value store. Speaks RESP2/RESP3 so any Redis client works unchanged. Uses a thread-per-core mio event loop, a sharded concurrent hash map with epoch-based reclamation, map admission epochs and per-entry read/write guards, zero-copy RESP parsing, embedded Lua 5.4 scripting runtime with SHA1 caching, and direct-write response building. Vector, full-text and hybrid search (`FT.*`) run on a separate persistent thread pool so heavy queries never stall the network workers.
 
@@ -19,7 +19,7 @@ FyroDB is a two-engine system in a single Rust binary:
 
 The descriptions below reflect the current source tree. Throughput and latency depend on payloads, client concurrency, CPU placement and workload; compare measurements only when their conditions match.
 
-FyroDB is not end-to-end lock-free. Atomic table probing avoids a table-wide lookup mutex, but mutable values require protection. Entry guards, map read/write admission, script/transaction isolation and shard growth synchronization serve different purposes.
+Redis2Mongo is not end-to-end lock-free. Atomic table probing avoids a table-wide lookup mutex, but mutable values require protection. Entry guards, map read/write admission, script/transaction isolation and shard growth synchronization serve different purposes.
 
 | Path | Current mechanism |
 | --- | --- |
@@ -212,7 +212,7 @@ holding the old snapshot keep it alive until they finish.
 
 ### Slot Routing
 
-FyroDB implements Redis Cluster's 16384-slot model. Per command:
+Redis2Mongo implements Redis Cluster's 16384-slot model. Per command:
 
 ```
 1. Match the command name to a routing scope (keyless / first key / many keys)
@@ -378,7 +378,7 @@ MAXLEN or MINID, exact or approximate, with LIMIT.
 
 ## Redis Lua Scripting Engine
 
-FyroDB provides a Redis-compatible Lua scripting subsystem embedded directly into the server process.
+Redis2Mongo provides a Redis-compatible Lua scripting subsystem embedded directly into the server process.
 
 ```
 Client (EVAL / EVALSHA)
@@ -540,7 +540,7 @@ The KV workers (RESP engine) and the proxy workers each have their own `mio::Pol
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│ FyroDB process                                       │
+│ Redis2Mongo process                                       │
 │                                                      │
 │  KV Worker 0  KV Worker 1  …  KV Worker N           │
 │  [mio::Poll]  [mio::Poll]     [mio::Poll]            │

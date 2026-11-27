@@ -1,18 +1,18 @@
 ---
 title: Getting Started
-description: Install and run FyroDB in under a minute.
+description: Install and run Redis2Mongo in under a minute.
 order: 2
 ---
 
 ## Quick Start with Docker
 
-The recommended way to run FyroDB in production:
+The recommended way to run Redis2Mongo in production:
 
 ```bash
 docker run -d --name fyrodb -p 8000:8000 rana718/fyrodb:latest
 ```
 
-FyroDB starts on port `8000` by default and is ready to accept connections immediately.
+Redis2Mongo starts on port `8000` by default and is ready to accept connections immediately.
 
 ## Verify It Works
 
@@ -39,8 +39,8 @@ docker run -d --name fyrodb \
 ## Build from Source (Development)
 
 ```bash
-git clone https://github.com/Rana718/FyroDB.git
-cd FyroDB
+git clone https://github.com/7erry/Redis2Mongo.git
+cd Redis2Mongo
 cargo build --release
 ./target/release/fyro_db
 ```

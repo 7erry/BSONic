@@ -1,12 +1,12 @@
 ---
 title: Production Tips
-description: Best practices and configuration for running FyroDB in production.
+description: Best practices and configuration for running Redis2Mongo in production.
 order: 13
 ---
 
 ## Pre-warming the Hash Table
 
-FyroDB starts with minimal shard tables (8 slots per shard) to keep idle memory at ~5 MB. When you first load 1M+ keys, the tables grow dynamically through several doublings (8→16→32→...→32768). Each growth pauses that shard briefly.
+Redis2Mongo starts with minimal shard tables (8 slots per shard) to keep idle memory at ~5 MB. When you first load 1M+ keys, the tables grow dynamically through several doublings (8→16→32→...→32768). Each growth pauses that shard briefly.
 
 To avoid growth pauses during peak traffic, pre-warm the server after startup:
 
@@ -74,11 +74,11 @@ services:
           memory: 2G
 ```
 
-FyroDB sets its allocator options at startup, which overrides `MIMALLOC_PURGE_DELAY`. Use `FYRODB_MALLOC_PURGE_DELAY_MS=0` instead to return freed memory to the OS immediately; this keeps container RSS close to live data at the cost of more page faults when memory is reused. The default is 3,000 ms. Independently, a worker that has been idle for one second returns its freed allocator memory.
+Redis2Mongo sets its allocator options at startup, which overrides `MIMALLOC_PURGE_DELAY`. Use `FYRODB_MALLOC_PURGE_DELAY_MS=0` instead to return freed memory to the OS immediately; this keeps container RSS close to live data at the cost of more page faults when memory is reused. The default is 3,000 ms. Independently, a worker that has been idle for one second returns its freed allocator memory.
 
 ## Memory Behavior
 
-FyroDB uses mimalloc which eagerly decommits unused pages. After bulk deletes or FLUSHALL:
+Redis2Mongo uses mimalloc which eagerly decommits unused pages. After bulk deletes or FLUSHALL:
 
 - RSS drops within 10 seconds (periodic `mi_collect`)
 - FLUSHALL triggers immediate collection + purge
@@ -99,7 +99,7 @@ the ratio is worth watching.
 
 Redis Cluster behaves the same way in this test — 120 MB resident before and
 after a flush — so this is allocator behaviour rather than something specific to
-FyroDB.
+Redis2Mongo.
 
 ## Sorted Set Performance
 

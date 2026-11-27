@@ -78,7 +78,7 @@ export function Navbar({ docs, searchRecords }: { docs: DocMeta[]; searchRecords
          }
       };
       window.addEventListener("keydown", onKey);
-      fetch("https://api.github.com/repos/Rana718/FyroDB")
+      fetch("https://api.github.com/repos/7erry/Redis2Mongo")
          .then((r) => (r.ok ? r.json() : null))
          .then(
             (data) =>
@@ -107,7 +107,7 @@ export function Navbar({ docs, searchRecords }: { docs: DocMeta[]; searchRecords
 
                {/* Logo */}
                <Link href="/" className="flex items-center gap-2.5 font-semibold text-fg">
-                  <Image src="/logo.png" alt="FyroDB" width={34} height={34} className="object-contain" />
+                  <Image src="/logo.png" alt="Redis2Mongo" width={34} height={34} className="object-contain" />
                   <span>Fyro<span className="text-primary">DB</span></span>
                </Link>
 
@@ -158,11 +158,11 @@ export function Navbar({ docs, searchRecords }: { docs: DocMeta[]; searchRecords
 
                   {/* GitHub */}
                   <a
-                     href="https://github.com/Rana718/FyroDB"
+                     href="https://github.com/7erry/Redis2Mongo"
                      target="_blank"
                      rel="noopener"
                      className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-muted transition-colors hover:bg-card hover:text-fg"
-                     aria-label="FyroDB on GitHub"
+                     aria-label="Redis2Mongo on GitHub"
                   >
                      <FaGithub size={17} />
                      <span className="hidden text-xs sm:inline">

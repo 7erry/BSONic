@@ -5,7 +5,7 @@ import { EngineComparison } from "@/components/EngineComparison";
 import "./landing.css";
 
 const guides = [
-   { href: "/docs/getting-started", title: "Getting started", text: "Install FyroDB and connect your first client.", icon: FiTerminal },
+   { href: "/docs/getting-started", title: "Getting started", text: "Install Redis2Mongo and connect your first client.", icon: FiTerminal },
    { href: "/docs/docker", title: "Docker deployment", text: "Run a container and persist your data.", icon: FiBox },
    { href: "/docs/commands-strings", title: "Command reference", text: "Look up commands and their arguments.", icon: FiCode },
    { href: "/docs/architecture", title: "Architecture", text: "Explore storage, concurrency, and isolation.", icon: FiLayers },
@@ -17,9 +17,9 @@ export default function HomePage() {
          <div className="landing-mast">
             <section className="landing-hero landing-wrap">
                <div className="landing-lead">
-                  <Link className="landing-version" href="/docs/changelog-0-6-0"><i aria-hidden="true" />FyroDB v0.6.0 <FiArrowUpRight /></Link>
+                  <Link className="landing-version" href="/docs/changelog-0-6-0"><i aria-hidden="true" />Redis2Mongo v0.6.0 <FiArrowUpRight /></Link>
                   <h1>In-memory database<br /><span>built in Rust.</span></h1>
-                  <p>Use your Redis client to store key-value data, run transactions, and search vectors with FyroDB.</p>
+                  <p>Use a Redis client for the in-memory store, or a MongoDB driver against the Atlas cache proxy.</p>
                   <div className="landing-actions">
                      <Link className="landing-primary" href="/docs/getting-started">Get started <FiArrowRight /></Link>
                      <Link className="landing-secondary" href="#benchmarks">Go benchmarks</Link>
@@ -31,7 +31,7 @@ export default function HomePage() {
          <div className="landing-wrap">
             <EngineComparison />
             <section className="landing-native" aria-labelledby="native-title">
-               <h2 id="native-title">FyroDB with 12 workers</h2>
+               <h2 id="native-title">Redis2Mongo with 12 workers</h2>
                <dl>
                   <div><dt>Pipelined GET / sec</dt><dd>49.75<span>M</span></dd></div>
                   <div><dt>Pipelined SET / sec</dt><dd>44.27<span>M</span></dd></div>
@@ -50,7 +50,7 @@ export default function HomePage() {
                   {guides.map(({ href, title, text, icon: Icon }) => <Link key={href} href={href}><Icon aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div><FiArrowUpRight aria-hidden="true" /></Link>)}
                </section>
             </div>
-            <footer className="landing-footer"><span>FyroDB</span><a className="landing-text-link" href="https://github.com/Rana718/FyroDB"><FiGithub /> GitHub</a></footer>
+            <footer className="landing-footer"><span>Redis2Mongo</span><a className="landing-text-link" href="https://github.com/7erry/Redis2Mongo"><FiGithub /> GitHub</a></footer>
          </div>
       </main>
    );

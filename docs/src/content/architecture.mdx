@@ -1,12 +1,12 @@
 ---
 title: Architecture
-description: FyroDB's concurrent data path, compact storage, and adaptive memory maintenance.
+description: Redis2Mongo's concurrent data path, compact storage, and adaptive memory maintenance.
 order: 15
 ---
 
 ## Overview
 
-FyroDB combines seven key architectural decisions:
+Redis2Mongo combines seven key architectural decisions:
 
 1. **Thread-per-core I/O** — one epoll loop per configured worker via `mio`, with `SO_REUSEPORT` for TCP and `dup` socket cloning for Unix domain sockets
 2. **Guarded concurrent hash map** — sharded open addressing with atomic table publication, EBR lifetime protection, map admission and per-entry read/write guards; shards start at 8,192 slots
@@ -119,7 +119,7 @@ The six added regressions cover deep binary pipelines and command boundaries, ma
 
 ## Memory Allocation and Reclamation
 
-FyroDB uses the internal `rust-zmalloc` layer backed by mimalloc. Live allocated
+Redis2Mongo uses the internal `rust-zmalloc` layer backed by mimalloc. Live allocated
 bytes are tracked by per-CPU striped counters over every allocation, so
 `used_memory` in `INFO` is the analogue of Redis's `zmalloc_used_memory` and
 `mem_fragmentation_ratio` is a real `rss / used` figure rather than `rss / rss`.
@@ -144,7 +144,7 @@ Memory maintenance runs outside command hot paths:
 
 ## Redis Lua Scripting Engine
 
-FyroDB embeds a full Redis-compatible Lua 5.4 scripting runtime powered by `mlua`:
+Redis2Mongo embeds a full Redis-compatible Lua 5.4 scripting runtime powered by `mlua`:
 
 - **Commands**: `EVAL`, `EVALSHA`, `SCRIPT LOAD`, `SCRIPT EXISTS`, and `SCRIPT FLUSH`
 - **Pre-compiled SHA1 digest caching**: Scripts are compiled once and executed repeatedly via SHA1 digest lookup with zero compile latency

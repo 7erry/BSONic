@@ -6,7 +6,7 @@ order: 16
 
 ## How It Works
 
-FyroDB uses RDB snapshots — the same persistence model as Redis.
+Redis2Mongo uses RDB snapshots — the same persistence model as Redis.
 
 - **On startup** — loads `fyrodb.rdb` from the current directory (if it exists)
 - **Every 5 minutes** — automatic background save (configurable via `FYRODB_RDB_INTERVAL`)

@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="docs/public/lon_i.png" alt="FyroDB Banner" width="100%" />
+  <img src="docs/public/logo.png" alt="Redis2Mongo" width="128" />
 </p>
 
-<h1 align="center">⚡ FyroDB</h1>
+<h1 align="center">Redis2Mongo</h1>
 
 <p align="center">
-  <b>Ultra-high throughput, sub-millisecond in-memory multi-model database & query acceleration cache built in Rust.</b>
-</p>
-
-<p align="center">
-  <i>Drop-in Redis® wire-compatible &bull; Native Vector Search (HNSW) &bull; Native JSON &bull; PostgreSQL Cache Proxy &bull; Thread-per-core</i>
+  <b>Redis-compatible in-memory database with a MongoDB Atlas wire-protocol cache proxy, written in Rust.</b>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Rana718/FyroDB/releases"><img src="https://img.shields.io/github/v/release/Rana718/FyroDB?color=orange&label=version" alt="Latest Release"></a>
+  <i>Drop-in Redis® wire-compatible &bull; MongoDB OP_MSG cache proxy &bull; PostgreSQL wire proxy &bull; Thread-per-core</i>
+</p>
+
+<p align="center">
+  <a href="https://github.com/7erry/Redis2Mongo/releases"><img src="https://img.shields.io/github/v/release/7erry/Redis2Mongo?color=orange&label=version" alt="Latest Release"></a>
   <a href="https://hub.docker.com/r/rana718/fyrodb"><img src="https://img.shields.io/docker/pulls/rana718/fyrodb?color=blue&logo=docker" alt="Docker Pulls"></a>
-  <a href="https://github.com/Rana718/FyroDB/actions/workflows/ci.yml"><img src="https://github.com/Rana718/FyroDB/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
-  <a href="https://github.com/Rana718/FyroDB/actions/workflows/verus.yml"><img src="https://github.com/Rana718/FyroDB/actions/workflows/verus.yml/badge.svg" alt="Verus Invariants"></a>
+  <a href="https://github.com/7erry/Redis2Mongo/actions/workflows/ci.yml"><img src="https://github.com/7erry/Redis2Mongo/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
+  <a href="https://github.com/7erry/Redis2Mongo/actions/workflows/verus.yml"><img src="https://github.com/7erry/Redis2Mongo/actions/workflows/verus.yml/badge.svg" alt="Verus Invariants"></a>
   <a href="https://fyrodb.vercel.app"><img src="https://img.shields.io/badge/docs-fyrodb.vercel.app-6366f1?logo=vercel" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg" alt="License"></a>
 </p>
@@ -41,14 +41,15 @@
 
 ## 🌟 Overview
 
-**FyroDB** is a modern, ultra-high-performance in-memory database and caching layer built from the ground up in Rust. It serves as a seamless, drop-in replacement for Redis® (wire-compatible with both RESP2 and RESP3 protocols) while delivering higher concurrency, lower memory overhead, and multi-model capabilities.
+**Redis2Mongo** is a modern, ultra-high-performance in-memory database and caching layer built from the ground up in Rust. It serves as a seamless, drop-in replacement for Redis® (wire-compatible with both RESP2 and RESP3 protocols) while delivering higher concurrency, lower memory overhead, and multi-model capabilities.
 
-Unlike traditional single-threaded architectures, FyroDB uses a **thread-per-core** model with sharded lock-free hash tables (`customhash`), optimistic zero-copy seqlock reads (`SmallStr`), and epoch-based memory reclamation (EBR).
+Unlike traditional single-threaded architectures, Redis2Mongo uses a **thread-per-core** model with sharded lock-free hash tables (`customhash`), optimistic zero-copy seqlock reads (`SmallStr`), and epoch-based memory reclamation (EBR).
 
-In addition to standard Key-Value operations, FyroDB natively integrates:
+In addition to standard Key-Value operations, Redis2Mongo natively integrates:
+- **MongoDB Atlas Cache Proxy**: Speaks MongoDB OP_MSG for `find`, `insert`, `update`, and `delete`. `find` results are cached; a write drops the cache for that collection.
+- **PostgreSQL Wire Proxy**: `postgres://` and `postgresql://` upstreams keep the PostgreSQL query cache, with table-aware invalidation.
 - **Vector Similarity Search**: High-performance HNSW indexing with cosine, Euclidean, and inner-product distance metrics, scalar quantization (SQ8), and hybrid filtering.
 - **Document Store**: Full JSON document querying and mutation (`JSON.*`).
-- **PostgreSQL Acceleration Proxy**: An intelligent read-through/write-through caching layer that speaks the PostgreSQL wire protocol, serving cached queries at 5M+ ops/sec with automatic table-aware invalidation.
 - **Formal Verification**: Critical concurrency invariants and memory boundaries are mathematically verified using Verus.
 
 ---
@@ -60,7 +61,8 @@ In addition to standard Key-Value operations, FyroDB natively integrates:
 - **🧠 Native Vector Search (HNSW)**: Approximate Nearest Neighbor (ANN) search with cosine, L2, and IP distance kernels, SIMD acceleration (AVX-512, AVX2, NEON), and scalar quantization.
 - **📄 Native JSON Documents**: Full support for hierarchical JSON storage, path-based access, and atomic mutations.
 - **🛡️ Formal Invariant Verification**: Memory safety invariants, non-tearing seqlock reads, CRC routing, and buffer framing are formally proved with **Verus**.
-- **🐘 PostgreSQL Query Cache Proxy**: Transparently intercepts SQL queries in front of Postgres, returning sub-millisecond cache hits with automated table-aware invalidation on `INSERT`/`UPDATE`/`DELETE`.
+- **🍃 MongoDB Atlas Cache Proxy**: OP_MSG `find`/`insert`/`update`/`delete` in front of Atlas. Cached finds are invalidated when that collection is written.
+- **🐘 PostgreSQL Query Cache Proxy**: `postgres://` URLs still intercept SQL in front of Postgres, with table-aware invalidation on `INSERT`/`UPDATE`/`DELETE`.
 - **🌐 Distributed Clustering**: 16,384 hash slots, Raft-based master-replica synchronization, gossip bus, and automated slot migration.
 - **💾 Dual Durability**: Point-in-time snapshotting (RDB) and Append-Only File (AOF) persistence for crash-safe durability.
 
@@ -68,7 +70,7 @@ In addition to standard Key-Value operations, FyroDB natively integrates:
 
 ## 🐳 Quick Start with Docker
 
-The fastest way to get started with FyroDB is using our official Docker image.
+The fastest way to get started with Redis2Mongo is using our official Docker image.
 
 ### Run with Docker
 
@@ -76,7 +78,7 @@ The fastest way to get started with FyroDB is using our official Docker image.
 # Pull the latest image
 docker pull rana718/fyrodb:latest
 
-# Run FyroDB mapping Redis port 6379 to FyroDB's internal port 8000
+# Run Redis2Mongo mapping Redis port 6379 to Redis2Mongo's internal port 8000
 docker run -d \
   --name fyrodb \
   -p 6379:8000 \
@@ -92,11 +94,11 @@ redis-cli -p 6379 PING
 # Output: PONG
 
 # Set and Get a key
-redis-cli -p 6379 SET mykey "Hello from FyroDB!"
+redis-cli -p 6379 SET mykey "Hello from Redis2Mongo!"
 # Output: OK
 
 redis-cli -p 6379 GET mykey
-# Output: "Hello from FyroDB!"
+# Output: "Hello from Redis2Mongo!"
 ```
 
 ### Run with Docker Compose
@@ -143,8 +145,8 @@ docker compose up -d
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/Rana718/FyroDB.git
-cd FyroDB
+git clone https://github.com/7erry/Redis2Mongo.git
+cd Redis2Mongo
 
 # 2. Build in release mode
 cargo build --release
@@ -157,7 +159,7 @@ cargo build --release
 
 ## 💻 Connecting with Existing Redis Clients
 
-Because FyroDB is 100% wire-compatible with Redis, you can use your existing client libraries:
+Because Redis2Mongo is 100% wire-compatible with Redis, you can use your existing client libraries:
 
 ### Python (`redis-py`)
 
@@ -166,8 +168,8 @@ import redis
 
 client = redis.Redis(host="localhost", port=6379, decode_responses=True)
 
-client.set("framework", "FyroDB")
-print(client.get("framework"))  # Output: FyroDB
+client.set("framework", "Redis2Mongo")
+print(client.get("framework"))  # Output: Redis2Mongo
 
 # Atomic counters
 client.incr("page_views")
@@ -237,7 +239,7 @@ fn main() -> redis::RedisResult<()> {
 
 ## 🧩 Supported Data Structures & Commands
 
-FyroDB implements all primary Redis data structures and popular extensions:
+Redis2Mongo implements all primary Redis data structures and popular extensions:
 
 | Category | Commands | Description |
 | :--- | :--- | :--- |
@@ -259,12 +261,12 @@ FyroDB implements all primary Redis data structures and popular extensions:
 
 ## 🐘 Database Cache Proxy
 
-FyroDB can sit in front of PostgreSQL or MongoDB Atlas. The upstream URL selects the protocol. `postgres://` and `postgresql://` keep the PostgreSQL wire proxy. `mongodb://` and `mongodb+srv://` speak MongoDB OP_MSG and forward commands with the official Rust MongoDB driver.
+Redis2Mongo can sit in front of PostgreSQL or MongoDB Atlas. The upstream URL selects the protocol. `postgres://` and `postgresql://` keep the PostgreSQL wire proxy. `mongodb://` and `mongodb+srv://` speak MongoDB OP_MSG and forward commands with the official Rust MongoDB driver.
 
 ### PostgreSQL
 
 ```
-[ App / Backend ] ---> [ PostgreSQL Wire Protocol ] ---> [ FyroDB Proxy ] ---> [ PostgreSQL Database ]
+[ App / Backend ] ---> [ PostgreSQL Wire Protocol ] ---> [ Redis2Mongo Proxy ] ---> [ PostgreSQL Database ]
                                                                 |
                                                       Sub-millisecond Hits
                                                        (5M+ ops/sec memory)
@@ -284,9 +286,9 @@ Clients connect to `127.0.0.1:6432` with a normal PostgreSQL driver.
 
 ### MongoDB Atlas
 
-Clients use a MongoDB driver against `--db-port`. FyroDB answers OP_MSG for `find`, `insert`, `update`, and `delete` (the commands drivers send for `insertOne`, `updateOne`, and `deleteOne`). `find` results are cached by namespace, filter, sort, projection, limit, and skip. A write drops the cache for that collection. `ping`, `hello` / `ismaster`, `endSessions`, and `killCursors` succeed. `getMore` is not implemented: find replies use cursor id `0` and a single `firstBatch`.
+Clients use a MongoDB driver against `--db-port`. Redis2Mongo answers OP_MSG for `find`, `insert`, `update`, and `delete` (the commands drivers send for `insertOne`, `updateOne`, and `deleteOne`). `find` results are cached by namespace, filter, sort, projection, limit, and skip. A write drops the cache for that collection. `ping`, `hello` / `ismaster`, `endSessions`, and `killCursors` succeed. `getMore` is not implemented: find replies use cursor id `0` and a single `firstBatch`.
 
-If the Atlas URI contains a user and password, FyroDB requires SCRAM-SHA-256 with those credentials. Passwords are not SASLprep-normalized. A URI without credentials does not require authentication.
+If the Atlas URI contains a user and password, Redis2Mongo requires SCRAM-SHA-256 with those credentials. Passwords are not SASLprep-normalized. A URI without credentials does not require authentication.
 
 ```bash
 fyro_db \
@@ -352,10 +354,10 @@ All configuration options can be passed via command-line arguments or environmen
 - **Official Website & Documentation**: [https://fyrodb.vercel.app](https://fyrodb.vercel.app)
 - **Architecture Overview**: [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Release Changelog**: [CHANGELOG.md](CHANGELOG.md)
-- **Bug Reports & Issues**: [GitHub Issues](https://github.com/Rana718/FyroDB/issues)
+- **Bug Reports & Issues**: [GitHub Issues](https://github.com/7erry/Redis2Mongo/issues)
 
 ---
 
 ## 📄 License
 
-FyroDB is open-sourced under the terms of both the **Apache License (Version 2.0)** and the **MIT License**. You may choose either license at your option. See [LICENSE](LICENSE) for details.
+Redis2Mongo is open-sourced under the terms of both the **Apache License (Version 2.0)** and the **MIT License**. You may choose either license at your option. See [LICENSE](LICENSE) for details.

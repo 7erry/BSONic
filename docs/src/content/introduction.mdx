@@ -1,18 +1,18 @@
 ---
 title: Introduction
-description: What is FyroDB and why it exists.
+description: What is Redis2Mongo and why it exists.
 order: 1
 ---
 
 **Latest: [v0.6.0](/docs/changelog-0-6-0)** — parking_lot & atomic lock optimizations, exact CustomHash probing, seqlock inline string anti-tearing, and zero-overhead EBR reclamation.
 
-## What is FyroDB?
+## What is Redis2Mongo?
 
-FyroDB is two things in one binary:
+Redis2Mongo is two things in one binary:
 
 1. **A Redis-compatible in-memory KV store** — speaks RESP, works with every Redis client, SDK, and CLI tool without modification. Uses configurable mio workers and a sharded concurrent hash map with guarded value access. Performance depends on payloads, client behavior and CPU allocation; matched measurements are documented in the benchmarks.
 
-2. **A PostgreSQL query caching proxy** — sits in front of any PostgreSQL database and intercepts SELECT queries. Cache hits are served directly from memory over the PostgreSQL wire protocol at 5M+ ops/sec, completely bypassing the database. The proxy speaks full PostgreSQL wire protocol (simple query + extended protocol / prepared statements), so your existing drivers and ORMs connect without any code changes.
+2. **A MongoDB Atlas cache proxy** — `mongodb://` and `mongodb+srv://` upstreams speak OP_MSG. `find` results are cached by namespace, filter, sort, projection, limit, and skip. `insert`, `update`, and `delete` drop the cache for that collection. `postgres://` and `postgresql://` still use the PostgreSQL wire proxy.
 
 Both engines run in one process with separate event loops while sharing CPU, memory and storage resources.
 
@@ -32,7 +32,7 @@ Both engines run in one process with separate event loops while sharing CPU, mem
 
 ### DB Cache Proxy
 
-- **PostgreSQL query cache** — proxy mode sits between your app and Postgres, caches SELECT results, serves hits at 5M+ ops/sec without touching the database
+- **MongoDB Atlas cache** — OP_MSG `find` is cached; writes invalidate that collection. PostgreSQL wire proxy remains for `postgres://` URLs
 - **Table-aware invalidation** — cached results are invalidated automatically when the underlying tables change; INSERT/UPDATE/DELETE/DDL on `users` immediately drops all cached results that touched `users`
 - **Extended protocol support** — prepared statements and parameterized queries are fully cached; parameters become part of the cache key fingerprint
 - **Isolated proxy threads** — each client connection has its own thread, separate from the KV engine's event loops, with a configurable connection cap
@@ -61,6 +61,6 @@ Historical proxy measurements on a six-core i5-11400H; no new proxy benchmark wa
 
 ## Links
 
-- **GitHub**: [github.com/Rana718/FyroDB](https://github.com/Rana718/FyroDB)
+- **GitHub**: [github.com/7erry/Redis2Mongo](https://github.com/7erry/Redis2Mongo)
 - **Docker Hub**: [rana718/fyrodb](https://hub.docker.com/r/rana718/fyrodb)
 - **Architecture deep-dive**: [Custom Concurrent HashMap in Rust](https://www.ranadolui.me/blog/custom-concurrent-hashmap-rust)

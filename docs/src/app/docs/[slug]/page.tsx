@@ -19,8 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
    const doc = getDoc(slug);
    if (!doc) return {};
 
-   const title = `${doc.title} | FyroDB Docs`;
-   const description = doc.description || `FyroDB documentation — ${doc.title}`;
+   const title = `${doc.title} | Redis2Mongo Docs`;
+   const description = doc.description || `Redis2Mongo documentation — ${doc.title}`;
    const url = `${BASE_URL}/docs/${slug}`;
 
    return {
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       openGraph: {
          type: "article",
          url,
-         siteName: "FyroDB",
+         siteName: "Redis2Mongo",
          title,
          description,
          images: [
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
                url: `${BASE_URL}/logo.png`,
                width: 512,
                height: 512,
-               alt: "FyroDB Logo",
+               alt: "Redis2Mongo Logo",
             },
          ],
          locale: "en_US",
@@ -63,7 +63,7 @@ export default async function DocPage({ params }: Props) {
       <div className="docs-page-grid">
       <article className="docs-article">
          <header className="docs-page-header">
-            <p className="docs-eyebrow">FyroDB documentation</p>
+            <p className="docs-eyebrow">Redis2Mongo documentation</p>
             <h1>{doc.title}</h1>
             {doc.description && <p className="docs-description">{doc.description}</p>}
          </header>

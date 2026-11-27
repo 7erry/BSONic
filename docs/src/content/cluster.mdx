@@ -1,10 +1,10 @@
 ---
 title: Cluster
-description: Set up and operate a FyroDB cluster — slots, nodes.conf, redirects, migration, and client examples.
+description: Set up and operate a Redis2Mongo cluster — slots, nodes.conf, redirects, migration, and client examples.
 order: 4.5
 ---
 
-FyroDB implements Redis Cluster: 16384 hash slots, `MOVED`/`ASK` redirects,
+Redis2Mongo implements Redis Cluster: 16384 hash slots, `MOVED`/`ASK` redirects,
 `CROSSSLOT` detection, hash tags, and a gossip bus for heartbeats and failure
 detection. Any cluster-aware Redis client works unchanged.
 
@@ -333,7 +333,7 @@ The benchmark tool lives in the repository, so point it at your running cluster
 from a clone:
 
 ```bash
-git clone https://github.com/Rana718/FyroDB && cd FyroDB/bench
+git clone https://github.com/7erry/Redis2Mongo && cd Redis2Mongo/bench
 go run . -cluster 127.0.0.1:8000,127.0.0.1:8001,127.0.0.1:8002
 ```
 
@@ -350,7 +350,7 @@ Redis is single-threaded per master, so its master count *is* its core count —
 
 ## Single Node or Cluster?
 
-A single FyroDB node already uses every core, so clustering is about capacity and
+A single Redis2Mongo node already uses every core, so clustering is about capacity and
 fault isolation rather than throughput on one box. Measured at matched thread
 count on a 6-core/12-thread machine, three nodes with four workers each land
 within a few percent of one node with twelve workers on most workloads, and ahead

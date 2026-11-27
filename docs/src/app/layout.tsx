@@ -8,16 +8,16 @@ import "@fontsource-variable/jetbrains-mono";
 
 const BASE_URL = "https://fyrodb.vercel.app";
 
-const description = "FyroDB is a Redis-compatible in-memory database written in Rust. Explore setup guides, commands, and measured GET and SET throughput over TCP and in-process.";
+const description = "Redis2Mongo is a Redis-compatible in-memory database written in Rust, with a MongoDB Atlas OP_MSG cache proxy. Explore setup guides, commands, and measured GET and SET throughput.";
 
 export const metadata: Metadata = {
    title: {
-      default: "FyroDB — Redis-compatible In-Memory Database in Rust",
-      template: "%s | FyroDB Docs",
+      default: "Redis2Mongo — Redis-compatible database and MongoDB Atlas cache proxy",
+      template: "%s | Redis2Mongo Docs",
    },
    description,
    keywords: [
-      "FyroDB",
+      "Redis2Mongo",
       "Redis alternative",
       "Redis compatible",
       "Rust key-value store",
@@ -47,22 +47,22 @@ export const metadata: Metadata = {
    openGraph: {
       type: "website",
       url: BASE_URL,
-      siteName: "FyroDB",
-      title: "FyroDB — Redis-compatible In-Memory Database in Rust",
+      siteName: "Redis2Mongo",
+      title: "Redis2Mongo — Redis-compatible database and MongoDB Atlas cache proxy",
       description,
       images: [
          {
             url: `${BASE_URL}/logo.png`,
             width: 512,
             height: 512,
-            alt: "FyroDB Logo",
+            alt: "Redis2Mongo Logo",
          },
       ],
       locale: "en_US",
    },
    twitter: {
       card: "summary_large_image",
-      title: "FyroDB — Redis-compatible In-Memory Database in Rust",
+      title: "Redis2Mongo — Redis-compatible database and MongoDB Atlas cache proxy",
       description,
       images: [`${BASE_URL}/logo.png`],
    },
