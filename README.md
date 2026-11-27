@@ -31,7 +31,7 @@
 - [Quick Start from Source](#-quick-start-from-source)
 - [Connecting with Existing Redis Clients](#-connecting-with-existing-redis-clients)
 - [Supported Data Structures & Commands](#-supported-data-structures--commands)
-- [PostgreSQL DB-Cache Proxy Mode](#-postgresql-db-cache-proxy-mode)
+- [Database Cache Proxy](#-database-cache-proxy)
 - [Performance & Benchmarks](#-performance--benchmarks)
 - [Configuration Reference](#-configuration-reference)
 - [Documentation & Community](#-documentation--community)
@@ -257,9 +257,11 @@ FyroDB implements all primary Redis data structures and popular extensions:
 
 ---
 
-## 🐘 PostgreSQL DB-Cache Proxy Mode
+## 🐘 Database Cache Proxy
 
-FyroDB can run as an intelligent caching proxy in front of PostgreSQL:
+FyroDB can sit in front of PostgreSQL or MongoDB Atlas. The upstream URL selects the protocol. `postgres://` and `postgresql://` keep the PostgreSQL wire proxy. `mongodb://` and `mongodb+srv://` speak MongoDB OP_MSG and forward commands with the official Rust MongoDB driver.
+
+### PostgreSQL
 
 ```
 [ App / Backend ] ---> [ PostgreSQL Wire Protocol ] ---> [ FyroDB Proxy ] ---> [ PostgreSQL Database ]
@@ -272,14 +274,27 @@ FyroDB can run as an intelligent caching proxy in front of PostgreSQL:
 2. **Table-Aware Invalidation**: Whenever a transaction commits writes (`INSERT`, `UPDATE`, `DELETE`, `DDL`) to a table (e.g., `orders`), all cached queries that touch `orders` are automatically invalidated in real-time.
 3. **Prepared Statements**: Parameterized queries and statement fingerprints are fully cached across connections.
 
-To enable the proxy, start FyroDB with upstream PostgreSQL credentials:
+```bash
+fyro_db \
+  --db-upstream 'postgres://user:password@127.0.0.1:5432/app' \
+  --db-port 6432
+```
+
+Clients connect to `127.0.0.1:6432` with a normal PostgreSQL driver.
+
+### MongoDB Atlas
+
+Clients use a MongoDB driver against `--db-port`. FyroDB answers OP_MSG for `find`, `insert`, `update`, and `delete` (the commands drivers send for `insertOne`, `updateOne`, and `deleteOne`). `find` results are cached by namespace, filter, sort, projection, limit, and skip. A write drops the cache for that collection. `ping`, `hello` / `ismaster`, `endSessions`, and `killCursors` succeed. `getMore` is not implemented: find replies use cursor id `0` and a single `firstBatch`.
+
+If the Atlas URI contains a user and password, FyroDB requires SCRAM-SHA-256 with those credentials. Passwords are not SASLprep-normalized. A URI without credentials does not require authentication.
 
 ```bash
 fyro_db \
-  --dbcache-upstream-host 127.0.0.1 \
-  --dbcache-upstream-port 5432 \
-  --dbcache-listen-port 6432
+  --db-upstream 'mongodb+srv://user:password@cluster.example.mongodb.net/' \
+  --db-port 27017
 ```
+
+Point the application driver at `mongodb://user:password@127.0.0.1:27017`.
 
 ---
 

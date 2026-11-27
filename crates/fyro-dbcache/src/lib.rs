@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod bus;
+pub mod mongo;
 pub mod cache;
 pub mod config;
 mod keyed;

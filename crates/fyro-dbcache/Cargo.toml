@@ -23,3 +23,7 @@ sha2 = "0.11"
 sqlparser = { version = "0.63.0", default-features = false, features = ["std", "visitor"] }
 mio = { version = "1.2", features = ["net", "os-poll"] }
 socket2 = { version = "0.6", features = ["all"] }
+bson = "2.13"
+hmac = "0.13"
+pbkdf2 = "0.13"
+mongodb = { version = "3.2", default-features = false, features = ["sync", "rustls-tls", "dns-resolver", "compat-3-0-0"] }

@@ -6,7 +6,7 @@ FyroDB is a two-engine system in a single Rust binary:
 
 **KV Engine** — Redis-compatible in-memory key-value store. Speaks RESP2/RESP3 so any Redis client works unchanged. Uses a thread-per-core mio event loop, a sharded concurrent hash map with epoch-based reclamation, map admission epochs and per-entry read/write guards, zero-copy RESP parsing, embedded Lua 5.4 scripting runtime with SHA1 caching, and direct-write response building. Vector, full-text and hybrid search (`FT.*`) run on a separate persistent thread pool so heavy queries never stall the network workers.
 
-**DB Cache Proxy** — PostgreSQL wire-protocol caching proxy. Applications connect to it exactly as they would to PostgreSQL (no driver or code changes). The proxy serves `SELECT` results from the shared in-memory store in ~1 µs. Misses are forwarded to the real upstream, results cached, and served instantly on every subsequent call. Both engines use separate mio event loops while sharing process and storage resources; slow work or contention can still affect shared resources.
+**DB Cache Proxy** — PostgreSQL wire-protocol caching proxy, plus a MongoDB OP_MSG proxy when `--db-upstream` is `mongodb://` or `mongodb+srv://`. PostgreSQL applications connect exactly as they would to PostgreSQL (no driver or code changes). The proxy serves `SELECT` results from the shared in-memory store in ~1 µs. Misses are forwarded to the real upstream, results cached, and served instantly on every subsequent call. Both engines use separate mio event loops while sharing process and storage resources; slow work or contention can still affect shared resources.
 
 ---
 

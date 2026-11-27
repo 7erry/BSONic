@@ -178,43 +178,61 @@ fn main() {
    }
 
    if config.dbcache.enabled {
-      let storage: Arc<dyn fyro_dbcache::DbCacheStorage> = store.clone();
-      let cache_mgr = Arc::new(fyro_dbcache::DbCacheManager::with_limits(
-         storage,
-         fyro_dbcache::CacheLimits {
-            max_keys: config.dbcache.cache_max_keys,
-            ttl_jitter_pct: config.dbcache.ttl_jitter_pct,
-            sync_interval_ms: config.dbcache.sync_interval_ms,
-         },
-      ));
-      store.install_dbcache_manager(Arc::clone(&cache_mgr));
-      if config.dbcache.flush_on_start {
-         let dropped = cache_mgr.flush_all(&config.dbcache.key_prefix);
-         if dropped > 0 {
-            println!("  dbcache=flushed {dropped} persisted entries");
+      let upstream = config.dbcache.upstream_addr.as_deref().unwrap_or("");
+      if upstream.starts_with("mongodb://") || upstream.starts_with("mongodb+srv://") {
+         match fyro_dbcache::mongo::start_mongo_proxy(
+            &config.dbcache.listen_addr,
+            upstream,
+            &config.dbcache.auth_users,
+         ) {
+            Ok(_) => {
+               println!(
+                  "  dbcache=mongo listen={} upstream=atlas auth_users={}",
+                  config.dbcache.listen_addr,
+                  config.dbcache.auth_users.len(),
+               );
+            }
+            Err(e) => eprintln!("fyrodb: failed to start mongo dbcache proxy: {e}"),
          }
       } else {
-         let rebuilt = cache_mgr.rebuild_tracker(&config.dbcache.key_prefix);
-         if rebuilt > 0 {
-            println!("  dbcache=rebuilt invalidation index ({rebuilt} entries)");
+         let storage: Arc<dyn fyro_dbcache::DbCacheStorage> = store.clone();
+         let cache_mgr = Arc::new(fyro_dbcache::DbCacheManager::with_limits(
+            storage,
+            fyro_dbcache::CacheLimits {
+               max_keys: config.dbcache.cache_max_keys,
+               ttl_jitter_pct: config.dbcache.ttl_jitter_pct,
+               sync_interval_ms: config.dbcache.sync_interval_ms,
+            },
+         ));
+         store.install_dbcache_manager(Arc::clone(&cache_mgr));
+         if config.dbcache.flush_on_start {
+            let dropped = cache_mgr.flush_all(&config.dbcache.key_prefix);
+            if dropped > 0 {
+               println!("  dbcache=flushed {dropped} persisted entries");
+            }
+         } else {
+            let rebuilt = cache_mgr.rebuild_tracker(&config.dbcache.key_prefix);
+            if rebuilt > 0 {
+               println!("  dbcache=rebuilt invalidation index ({rebuilt} entries)");
+            }
          }
-      }
-      if let Err(e) = fyro_dbcache::start_proxy_listener(config.dbcache.clone(), cache_mgr) {
-         eprintln!("fyrodb: failed to start dbcache proxy: {e}");
-      } else {
-         println!(
-            "  dbcache=enabled listen={} mode={:?}",
-            config.dbcache.listen_addr, config.dbcache.mode
-         );
-         println!("  dbcache proxy_url={}", config.dbcache.client_url());
-         println!(
-            "  dbcache default_ttl={}s pool_idle_max={} pool_idle={}ms auth_users={} bus={}",
-            config.dbcache.default_ttl_ms / 1000,
-            config.dbcache.pool_max_idle,
-            config.dbcache.pool_idle_timeout_ms,
-            config.dbcache.auth_users.len(),
-            config.dbcache.bus_path.as_deref().unwrap_or("off"),
-         );
+         if let Err(e) = fyro_dbcache::start_proxy_listener(config.dbcache.clone(), cache_mgr) {
+            eprintln!("fyrodb: failed to start dbcache proxy: {e}");
+         } else {
+            println!(
+               "  dbcache=enabled listen={} mode={:?}",
+               config.dbcache.listen_addr, config.dbcache.mode
+            );
+            println!("  dbcache proxy_url={}", config.dbcache.client_url());
+            println!(
+               "  dbcache default_ttl={}s pool_idle_max={} pool_idle={}ms auth_users={} bus={}",
+               config.dbcache.default_ttl_ms / 1000,
+               config.dbcache.pool_max_idle,
+               config.dbcache.pool_idle_timeout_ms,
+               config.dbcache.auth_users.len(),
+               config.dbcache.bus_path.as_deref().unwrap_or("off"),
+            );
+         }
       }
    }
 
@@ -336,12 +354,19 @@ impl Config {
                i += 1;
             }
             "--db-upstream" if i + 1 < args.len() => {
-               let target = fyro_dbcache::UpstreamTarget::parse(&args[i + 1]);
-               if let (Some(u), Some(p)) = (&target.user, &target.password) {
-                  dbcache.auth_users.insert(u, p);
+               let uri = &args[i + 1];
+               if uri.starts_with("mongodb://") || uri.starts_with("mongodb+srv://") {
+                  if let Some((user, password)) = fyro_dbcache::mongo::credentials_from_uri(uri) {
+                     dbcache.auth_users.insert(&user, &password);
+                  }
+               } else {
+                  let target = fyro_dbcache::UpstreamTarget::parse(uri);
+                  if let (Some(u), Some(p)) = (&target.user, &target.password) {
+                     dbcache.auth_users.insert(u, p);
+                  }
                }
                dbcache.enabled = true;
-               dbcache.upstream_addr = Some(args[i + 1].clone());
+               dbcache.upstream_addr = Some(uri.clone());
                i += 1;
             }
             "--db-trust" => {
