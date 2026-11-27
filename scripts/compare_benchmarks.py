@@ -45,7 +45,7 @@ def main():
             all_labels.append(item["label"])
 
     lines = []
-    lines.append("### ⚡ FyroDB Automated Benchmark Comparison")
+    lines.append("### ⚡ Redis2Mongo Automated Benchmark Comparison")
     lines.append("")
     lines.append(f"Performance comparison of **`{pr_name}`** against base branch **`{base_name}`**:")
     lines.append("")

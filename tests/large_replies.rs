@@ -41,18 +41,18 @@ impl Server {
       let directory =
          std::env::temp_dir().join(format!("fyro-large-{}-{port}", std::process::id()));
       std::fs::create_dir_all(&directory).unwrap();
-      let mut command = Command::new(env!("CARGO_BIN_EXE_fyro_db"));
-      for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("FYRODB_")) {
+      let mut command = Command::new(env!("CARGO_BIN_EXE_redis2mongo"));
+      for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("REDIS2MONGO_")) {
          command.env_remove(name);
       }
       command
-         .env("FYRODB_BIND", "127.0.0.1")
-         .env("FYRODB_PORT", port.to_string())
-         .env("FYRODB_WORKERS", workers.to_string())
-         .env("FYRODB_SHARDS", "8")
-         .env("FYRODB_MAX_KEYS", "0")
-         .env("FYRODB_RDB_INTERVAL", "0")
-         .env("FYRODB_RDB_PATH", directory.join("snapshot.rdb"))
+         .env("REDIS2MONGO_BIND", "127.0.0.1")
+         .env("REDIS2MONGO_PORT", port.to_string())
+         .env("REDIS2MONGO_WORKERS", workers.to_string())
+         .env("REDIS2MONGO_SHARDS", "8")
+         .env("REDIS2MONGO_MAX_KEYS", "0")
+         .env("REDIS2MONGO_RDB_INTERVAL", "0")
+         .env("REDIS2MONGO_RDB_PATH", directory.join("snapshot.rdb"))
          .stdout(Stdio::null())
          .stderr(std::fs::File::create(directory.join("server.log")).unwrap());
       // Reserve the port without accepting connections until the child listens.
@@ -467,9 +467,9 @@ fn exercise_heap_snapshot_count(size: usize, commands: usize) {
       barrier.wait();
       assert_eq!(setup.call(&[b"SAVE"]), Reply::Simple(b"OK".to_vec()));
    });
-   let loaded = fyro_db::storage::store::Store::with_config(8, usize::MAX);
+   let loaded = redis2mongo::storage::store::Store::with_config(8, usize::MAX);
    assert_eq!(
-      fyro_db::storage::rdb::load(
+      redis2mongo::storage::rdb::load(
          &loaded,
          server.directory.join("snapshot.rdb").to_str().unwrap()
       )

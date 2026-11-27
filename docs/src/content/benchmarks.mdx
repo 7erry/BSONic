@@ -70,9 +70,9 @@ The same source tree passed 836 Rust workspace tests, with three performance pro
 Run from the repository root on a host with twelve logical CPUs. The TCP measurements use the native launcher’s allocator settings and 100 loopback clients. The deep pipeline sends batches of 2,500 requests per connection with a separate reply reader. Each round used a fresh process for each suite. Repeat three times and take the median of each workload.
 
 ```bash
-cargo build --release --locked --bin fyro_db
-FYRODB_BIND=127.0.0.1 FYRODB_WORKERS=12 ./scripts/bench_local.sh -m all -json tcp.json
-FYRODB_WORKERS=12 cargo bench --locked --bench without_tcp -- all --json embedded.json
+cargo build --release --locked --bin redis2mongo
+REDIS2MONGO_BIND=127.0.0.1 REDIS2MONGO_WORKERS=12 ./scripts/bench_local.sh -m all -json tcp.json
+REDIS2MONGO_WORKERS=12 cargo bench --locked --bench without_tcp -- all --json embedded.json
 ```
 
 Save each round under a separate filename to retain its samples. To reproduce the repeated-key run from this checkout, save the linked driver as `examples/repeated_get.rs` and run `cargo run --locked --profile bench --example repeated_get`. [Per-run measurements and operation counts](/benchmarks/2026-11-19/results.json) · [Repeated-key driver](/benchmarks/2026-11-19/repeated_get.rs)
@@ -224,9 +224,9 @@ A preliminary full-suite reference with a 3 GiB server cap was OOM-killed; it is
 Build a local server image, then choose CPUs for your own topology; the example allocation below is specific to this six-core/SMT host. Use a fresh output directory. The runner builds an unchanged static Go client if no client binary is supplied.
 
 ```bash
-docker build -t fyrodb:local .
+docker build -t redis2mongo:local .
 python3 scripts/bench_docker_normal.py \
-  --server current=fyrodb:local --workers 1,2,3,6 \
+  --server current=redis2mongo:local --workers 1,2,3,6 \
   --server-cpus 0,1,2,6,7,8 --client-cpus 3,4,5,9,10,11 \
   --runs 3 --warmups 1 --memory 4g --client-memory 1g \
   --out temp/bench/normal-new
@@ -236,7 +236,7 @@ Run the shared-client case separately:
 
 ```bash
 python3 scripts/bench_docker_normal.py \
-  --server current=fyrodb:local --workers 12 \
+  --server current=redis2mongo:local --workers 12 \
   --server-cpus 0-11 --client-cpus 0-11 --allow-shared-cpus \
   --out temp/bench/shared-new
 ```

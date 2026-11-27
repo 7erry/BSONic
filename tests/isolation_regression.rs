@@ -1,7 +1,7 @@
-use fyro_db::handler::Conn;
-use fyro_db::handler::net::Stream;
-use fyro_db::pubsub::{Completion, PubSub, WorkerNotifier};
-use fyro_db::storage::store::Store;
+use redis2mongo::handler::Conn;
+use redis2mongo::handler::net::Stream;
+use redis2mongo::pubsub::{Completion, PubSub, WorkerNotifier};
+use redis2mongo::storage::store::Store;
 use std::io::Read;
 use std::sync::Arc;
 

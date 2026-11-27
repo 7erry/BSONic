@@ -1,7 +1,7 @@
 use crate::search::query::Cond;
 use crate::search::{IndexDef, StorageKind};
 use crate::storage::store::Store;
-use crate::storage::value::{FyroDB, StoreValue};
+use crate::storage::value::{Redis2Mongo, StoreValue};
 
 pub(super) struct SearchOpts {
    pub(super) no_content: bool,
@@ -61,13 +61,13 @@ pub(super) fn collect_keys(store: &Store, def: &IndexDef) -> Vec<String> {
 
 pub(super) fn doc_storage_matches(val: &StoreValue, def: &IndexDef) -> bool {
    match def.storage {
-      StorageKind::Hash => matches!(val.value, FyroDB::Hash(_)),
-      StorageKind::Json => matches!(val.value, FyroDB::Json(_)),
+      StorageKind::Hash => matches!(val.value, Redis2Mongo::Hash(_)),
+      StorageKind::Json => matches!(val.value, Redis2Mongo::Json(_)),
    }
 }
 pub(super) fn doc_vector<'a>(val: &'a StoreValue, def: &IndexDef, field: &str) -> Option<&'a [u8]> {
    match (&val.value, def.storage) {
-      (FyroDB::Hash(h), StorageKind::Hash) => h.get(field).map(|v| v.as_bytes()),
+      (Redis2Mongo::Hash(h), StorageKind::Hash) => h.get(field).map(|v| v.as_bytes()),
       _ => None,
    }
 }
@@ -79,7 +79,7 @@ pub(super) fn doc_fields(
 ) -> Vec<(String, Vec<u8>)> {
    let mut out_fields: Vec<(String, Vec<u8>)> = Vec::new();
    match (&val.value, def.storage) {
-      (FyroDB::Hash(h), StorageKind::Hash) => {
+      (Redis2Mongo::Hash(h), StorageKind::Hash) => {
          if opts.return_all {
             for (k, v) in h.iter() {
                out_fields.push((k.to_string(), v.as_bytes().to_vec()));
@@ -92,7 +92,7 @@ pub(super) fn doc_fields(
             }
          }
       }
-      (FyroDB::Json(s), StorageKind::Json) => {
+      (Redis2Mongo::Json(s), StorageKind::Json) => {
          let text = &**s;
          let Some(json) = crate::storage::value::JsonValue::parse(text) else {
             return out_fields;
@@ -152,12 +152,12 @@ pub(super) fn tag_cond(
 ) -> bool {
    let sep = def.field(field).map(|f| f.separator).unwrap_or(',');
    let hit = match (&val.value, def.storage) {
-      (FyroDB::Hash(h), StorageKind::Hash) => h.get(field).is_some_and(|raw| {
+      (Redis2Mongo::Hash(h), StorageKind::Hash) => h.get(field).is_some_and(|raw| {
          raw.as_str()
             .split(sep)
             .any(|t| any.iter().any(|a| tag_match(a, t)))
       }),
-      (FyroDB::Json(s), StorageKind::Json) => {
+      (Redis2Mongo::Json(s), StorageKind::Json) => {
          let Some(json) = crate::storage::value::JsonValue::parse(s) else {
             return !negated;
          };
@@ -182,7 +182,7 @@ pub(super) fn text_cond(
    negated: bool,
 ) -> bool {
    let hit = match (&val.value, def.storage) {
-      (FyroDB::Hash(h), StorageKind::Hash) => match field {
+      (Redis2Mongo::Hash(h), StorageKind::Hash) => match field {
          Some(f) => match h.get(f) {
             Some(text) => terms.iter().all(|t| text_match(t, text.as_str())),
             None => false,
@@ -197,7 +197,7 @@ pub(super) fn text_cond(
                })
          }),
       },
-      (FyroDB::Json(s), StorageKind::Json) => {
+      (Redis2Mongo::Json(s), StorageKind::Json) => {
          let text = &**s;
          terms.iter().all(|t| text_match(t, text))
       }
@@ -227,11 +227,11 @@ pub(super) fn text_match(term: &str, text: &str) -> bool {
 
 pub(super) fn doc_scalar(val: &StoreValue, def: &IndexDef, field: &str) -> Option<f64> {
    match (&val.value, def.storage) {
-      (FyroDB::Hash(h), _) => h
+      (Redis2Mongo::Hash(h), _) => h
          .get(field)
          .and_then(|v| std::str::from_utf8(v.as_bytes()).ok())
          .and_then(|s| s.parse().ok()),
-      (FyroDB::Json(s), _) => {
+      (Redis2Mongo::Json(s), _) => {
          let json = crate::storage::value::JsonValue::parse(s)?;
          let v = json.get_path(&format!("$.{field}"))?;
          match v {

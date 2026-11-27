@@ -49,10 +49,10 @@ fn plan_on_cores(
    env: impl Fn(&str) -> Option<String>,
 ) -> Plan {
    let list = |k: &str| env(k).map(|v| parse_cpu_list(&v)).filter(|v| !v.is_empty());
-   let auto = env("FYRODB_AFFINITY").is_some_and(|v| v.eq_ignore_ascii_case("auto"));
+   let auto = env("REDIS2MONGO_AFFINITY").is_some_and(|v| v.eq_ignore_ascii_case("auto"));
    let workers_cores =
-      list("FYRODB_WORKER_CORES").or_else(|| auto.then(|| cores.clone().take(workers).collect()));
-   let search_cores = list("FYRODB_SEARCH_CORES")
+      list("REDIS2MONGO_WORKER_CORES").or_else(|| auto.then(|| cores.clone().take(workers).collect()));
+   let search_cores = list("REDIS2MONGO_SEARCH_CORES")
       .or_else(|| (auto && workers < cores.len()).then(|| cores.skip(workers).collect()));
    Plan {
       workers: workers_cores,
@@ -83,7 +83,7 @@ fn allowed_cores() -> Option<Vec<usize>> {
 
 pub fn from_env(workers: usize) -> Plan {
    let env = |k: &str| std::env::var(k).ok();
-   if env("FYRODB_AFFINITY").is_some_and(|v| v.eq_ignore_ascii_case("auto"))
+   if env("REDIS2MONGO_AFFINITY").is_some_and(|v| v.eq_ignore_ascii_case("auto"))
       && let Some(cores) = allowed_cores()
    {
       plan_on_cores(workers, cores.iter().copied(), env)
@@ -104,14 +104,14 @@ mod tests {
 
    #[test]
    fn auto_splits_workers_and_search_disjointly() {
-      let env = |k: &str| (k == "FYRODB_AFFINITY").then(|| "auto".to_string());
+      let env = |k: &str| (k == "REDIS2MONGO_AFFINITY").then(|| "auto".to_string());
       let p = plan(4, 12, env);
       assert_eq!(p.workers, Some(vec![0, 1, 2, 3]));
       assert_eq!(p.search, Some((4..12).collect()));
       let p = plan(12, 12, env);
       assert_eq!(p.search, None);
       let explicit = |k: &str| match k {
-         "FYRODB_WORKER_CORES" => Some("2-3".to_string()),
+         "REDIS2MONGO_WORKER_CORES" => Some("2-3".to_string()),
          _ => None,
       };
       assert_eq!(
@@ -126,7 +126,7 @@ mod tests {
    #[test]
    fn auto_respects_sparse_allowed_cpus_and_explicit_overrides() {
       let cores = [2, 6, 9, 11];
-      let auto = |k: &str| (k == "FYRODB_AFFINITY").then(|| "auto".to_string());
+      let auto = |k: &str| (k == "REDIS2MONGO_AFFINITY").then(|| "auto".to_string());
       assert_eq!(
          plan_on_cores(2, cores.into_iter(), auto),
          Plan {
@@ -140,9 +140,9 @@ mod tests {
       );
       assert_eq!(plan_on_cores(8, cores.into_iter(), auto).search, None);
       let explicit = |k: &str| match k {
-         "FYRODB_AFFINITY" => Some("auto".to_string()),
-         "FYRODB_WORKER_CORES" => Some("11,2".to_string()),
-         "FYRODB_SEARCH_CORES" => Some("6".to_string()),
+         "REDIS2MONGO_AFFINITY" => Some("auto".to_string()),
+         "REDIS2MONGO_WORKER_CORES" => Some("11,2".to_string()),
+         "REDIS2MONGO_SEARCH_CORES" => Some("6".to_string()),
          _ => None,
       };
       assert_eq!(

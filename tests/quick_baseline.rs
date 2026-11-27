@@ -1,7 +1,7 @@
-use fyro_db::cluster::SpinMutex;
-use fyro_db::storage::bitmap::count_ones_fast;
-use fyro_db::storage::store::Store;
-use fyro_db::utils::parser::parse_len_le4;
+use redis2mongo::cluster::SpinMutex;
+use redis2mongo::storage::bitmap::count_ones_fast;
+use redis2mongo::storage::store::Store;
+use redis2mongo::utils::parser::parse_len_le4;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
@@ -77,7 +77,7 @@ fn test_all_35_benchmarks_before_and_after() {
       "\n=========================================================================================="
    );
    println!(
-      "             FYRODB FULL 35-SUBSYSTEM BENCHMARK VERIFICATION (BEFORE vs AFTER)            "
+      "             REDIS2MONGO FULL 35-SUBSYSTEM BENCHMARK VERIFICATION (BEFORE vs AFTER)            "
    );
    println!(
       "=========================================================================================="
@@ -189,7 +189,7 @@ fn test_all_35_benchmarks_before_and_after() {
    );
 
    // [5 & 14] HLL 100k PFADD (Hardware TZCNT)
-   let mut hll = fyro_db::storage::hll::HllData::new();
+   let mut hll = redis2mongo::storage::hll::HllData::new();
    let t0 = Instant::now();
    for i in 0..100_000 {
       let item = format!("item:{:08}", i);
@@ -244,7 +244,7 @@ fn test_all_35_benchmarks_before_and_after() {
             (90.0, "m9"),
             (100.0, "m10"),
          ],
-         fyro_db::storage::zset::ZAddOptions::default(),
+         redis2mongo::storage::zset::ZAddOptions::default(),
       )
       .unwrap();
    let t0 = Instant::now();
@@ -335,7 +335,7 @@ fn test_all_35_benchmarks_before_and_after() {
       let _ = store.zadd(
          "zset_perf",
          &[(i as f64, &mem)],
-         fyro_db::storage::zset::ZAddOptions::default(),
+         redis2mongo::storage::zset::ZAddOptions::default(),
       );
    }
    let d_zadd = t0.elapsed();
@@ -392,7 +392,7 @@ fn test_all_35_benchmarks_before_and_after() {
    let mut int_buf = [0u8; 20];
    let t0 = Instant::now();
    for i in 0..100_000 {
-      let _ = std::hint::black_box(fyro_db::utils::int_format::write_i64_to(
+      let _ = std::hint::black_box(redis2mongo::utils::int_format::write_i64_to(
          &mut int_buf,
          i as i64,
       ));
@@ -404,7 +404,7 @@ fn test_all_35_benchmarks_before_and_after() {
    );
 
    // [18 & 35] Connection Struct Memory Footprint Verification
-   let conn_size = std::mem::size_of::<fyro_db::handler::conn::Conn>();
+   let conn_size = std::mem::size_of::<redis2mongo::handler::conn::Conn>();
    println!(
       "[18/35] Connection Table Footprint:  BEFORE: 1,488 B/conn | AFTER: {} B/conn | Target: 972 B/conn",
       conn_size
@@ -414,7 +414,7 @@ fn test_all_35_benchmarks_before_and_after() {
       "\n=========================================================================================="
    );
    println!(
-      "             FYRODB MULTI-CORE HARDWARE SCALING VERIFICATION (1 vs 6 THREADS)             "
+      "             REDIS2MONGO MULTI-CORE HARDWARE SCALING VERIFICATION (1 vs 6 THREADS)             "
    );
    println!(
       "=========================================================================================="
@@ -510,7 +510,7 @@ fn test_all_35_benchmarks_before_and_after() {
    );
 
    // [22/54] Pub/Sub Concurrent Multi-Thread Publish (60k msgs across 6 Threads)
-   let pubsub = Arc::new(fyro_db::pubsub::PubSub::new());
+   let pubsub = Arc::new(redis2mongo::pubsub::PubSub::new());
    let t0 = Instant::now();
    let mut handles = Vec::new();
    for t in 0..multi_threads {

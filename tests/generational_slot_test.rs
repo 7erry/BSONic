@@ -3,9 +3,9 @@ use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Duration;
 
-use fyro_db::pubsub::PubSub;
-use fyro_db::storage::store::Store;
-use fyro_db::worker::run_worker;
+use redis2mongo::pubsub::PubSub;
+use redis2mongo::storage::store::Store;
+use redis2mongo::worker::run_worker;
 
 #[test]
 fn test_generational_slot_reuse_and_stale_event_safety() {

@@ -1,8 +1,8 @@
 mod common;
 use common::*;
-use fyro_db::storage::zset::{ZAddOptions, ZAggregate};
+use redis2mongo::storage::zset::{ZAddOptions, ZAggregate};
 
-fn zadd_simple(s: &fyro_db::storage::store::Store, key: &str, members: &[(f64, &str)]) {
+fn zadd_simple(s: &redis2mongo::storage::store::Store, key: &str, members: &[(f64, &str)]) {
    s.zadd(key, members, ZAddOptions::default()).unwrap();
 }
 

@@ -10,7 +10,7 @@ Released: October 2026
 
 v0.2.2 ships the **vector search and AI engine** (HNSW, FLAT, BM25 full-text, `FT.HYBRID` RRF/LINEAR fusion) alongside a round of memory and throughput optimizations: arena milestone-shrink, two-pass FLAT Int8 pre-filter, lock-free search pool dispatch, O(bytes) bitmap operations, zero-copy cursor reads, and O(output) complement filters. Zero clippy warnings across all crates.
 
-Against a 12-node Redis Cluster, a single FyroDB node delivers **12.14M Pipeline-64 SET**, **120.49M INCR**, **122.68M Hot Key**, **152.20M Pub/Sub msg/sec**, **5.2K HNSW KNN-10 q/s** (4.73×), and **41.5K text-term q/s** (25.9×).
+Against a 12-node Redis Cluster, a single Redis2Mongo node delivers **12.14M Pipeline-64 SET**, **120.49M INCR**, **122.68M Hot Key**, **152.20M Pub/Sub msg/sec**, **5.2K HNSW KNN-10 q/s** (4.73×), and **41.5K text-term q/s** (25.9×).
 
 ---
 

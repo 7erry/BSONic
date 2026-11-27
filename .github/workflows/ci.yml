@@ -76,7 +76,7 @@ jobs:
           CARGO_INCREMENTAL: "0"
 
       - name: Run Protocol Regression Suites
-        run: python3 tests/e2e/python/run.py target/debug/fyro_db
+        run: python3 tests/e2e/python/run.py target/debug/redis2mongo
 
       - name: Auto-remove Trigger Label
         if: always() && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name

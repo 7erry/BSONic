@@ -9,7 +9,7 @@ services:
         soft: 65536
         hard: 65536
     # io-threads + prefetch batching are Valkey 8's multi-core path; match
-    # the worker count FyroDB runs with for a like-for-like comparison.
+    # the worker count Redis2Mongo runs with for a like-for-like comparison.
     command:
       - valkey-server
       - --port 6379

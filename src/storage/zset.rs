@@ -1,5 +1,5 @@
 use crate::storage::store::Store;
-use crate::storage::value::{FyroDB, SmallStr, StoreValue, ZSetData};
+use crate::storage::value::{Redis2Mongo, SmallStr, StoreValue, ZSetData};
 
 /// ZADD modifiers, bundled so the flag set has one name at every call site.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -48,7 +48,7 @@ impl Store {
                let added = z.insert(*s, m);
                flags.push(added);
             }
-            val.value = FyroDB::ZSet(Box::new(z));
+            val.value = Redis2Mongo::ZSet(Box::new(z));
             val.expires_ms = 0;
             return Ok(());
          }
@@ -83,7 +83,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: FyroDB::ZSet(Box::new(z)),
+                  value: Redis2Mongo::ZSet(Box::new(z)),
                   expires_ms: 0,
                },
             );
@@ -120,7 +120,7 @@ impl Store {
             for (s, m) in members {
                flags.push(z.insert(*s, m));
             }
-            val.value = FyroDB::ZSet(Box::new(z));
+            val.value = Redis2Mongo::ZSet(Box::new(z));
             val.expires_ms = 0;
             return Ok(flags);
          }
@@ -148,7 +148,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: FyroDB::ZSet(Box::new(z)),
+                  value: Redis2Mongo::ZSet(Box::new(z)),
                   expires_ms: 0,
                },
             );
@@ -188,7 +188,7 @@ impl Store {
                   added += 1;
                }
             }
-            val.value = FyroDB::ZSet(Box::new(z));
+            val.value = Redis2Mongo::ZSet(Box::new(z));
             val.expires_ms = 0;
             return Ok(added);
          }
@@ -379,7 +379,7 @@ impl Store {
          if val.is_expired() {
             let mut z = ZSetData::new();
             z.insert(increment, member);
-            val.value = FyroDB::ZSet(Box::new(z));
+            val.value = Redis2Mongo::ZSet(Box::new(z));
             val.expires_ms = 0;
             return Ok(increment);
          }

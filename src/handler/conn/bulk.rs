@@ -1,5 +1,5 @@
 use super::*;
-use crate::storage::value::{FyroDB, StoreValue};
+use crate::storage::value::{Redis2Mongo, StoreValue};
 use std::io::IoSlice;
 
 pub(super) const MIN_STREAM_BYTES: usize = 1024;
@@ -231,7 +231,7 @@ pub(super) unsafe fn try_stream_get_run(
             valid = false;
             break;
          }
-         let FyroDB::String(value) = &val.value else {
+         let Redis2Mongo::String(value) = &val.value else {
             valid = false;
             break;
          };
@@ -287,7 +287,7 @@ pub(super) unsafe fn try_stream_get_run(
          let Some(read) = entry.read() else {
             return false;
          };
-         if read.is_expired() || !matches!(read.value, FyroDB::String(_)) {
+         if read.is_expired() || !matches!(read.value, Redis2Mongo::String(_)) {
             return false;
          }
          reads[i] = Some(read);
@@ -299,7 +299,7 @@ pub(super) unsafe fn try_stream_get_run(
       let mut values: [&[u8]; CAP] = [&[]; CAP];
       for i in 0..count {
          let read = reads[usize::from(lengths[i])].as_ref().unwrap();
-         let FyroDB::String(value) = &read.value else {
+         let Redis2Mongo::String(value) = &read.value else {
             unreachable!()
          };
          values[i] = value.as_bytes();

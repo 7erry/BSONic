@@ -1,10 +1,10 @@
-use fyro_db::utils::parser::{ParseResult, RespParser};
+use redis2mongo::utils::parser::{ParseResult, RespParser};
 use std::time::Instant;
 
 #[test]
 fn bench_pure_resp_parser_throughput() {
    println!("\n==========================================================================");
-   println!("          ⚡ FYRODB REDIS RESP PROTOCOL PARSER BENCHMARK ⚡");
+   println!("          ⚡ REDIS2MONGO REDIS RESP PROTOCOL PARSER BENCHMARK ⚡");
    println!("==========================================================================\n");
 
    // 1. Prepare raw Redis RESP payloads

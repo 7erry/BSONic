@@ -15,10 +15,10 @@ from client import Client
 @contextmanager
 def node(binary, directory, port, cluster_env=None):
     directory.mkdir()
-    env = {k: v for k, v in os.environ.items() if not k.startswith("FYRODB_")}
-    env.update(TMPDIR=str(directory), FYRODB_BIND="127.0.0.1", FYRODB_PORT=str(port), FYRODB_WORKERS="1",
-               FYRODB_SHARDS="4", FYRODB_RDB_PATH=str(directory / "dump.rdb"),
-               FYRODB_RDB_INTERVAL="0")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("REDIS2MONGO_")}
+    env.update(TMPDIR=str(directory), REDIS2MONGO_BIND="127.0.0.1", REDIS2MONGO_PORT=str(port), REDIS2MONGO_WORKERS="1",
+               REDIS2MONGO_SHARDS="4", REDIS2MONGO_RDB_PATH=str(directory / "dump.rdb"),
+               REDIS2MONGO_RDB_INTERVAL="0")
     env.update(cluster_env or {})
     with (directory / "server.log").open("w+") as log:
         proc = subprocess.Popen([binary], cwd=directory, env=env, stdout=log, stderr=log)
@@ -260,9 +260,9 @@ def cluster(binary, root, members, binaries=None, **settings):
             stop.append(lifetime.close)
             envs.append({
                 **settings,
-                "FYRODB_CLUSTER_ENABLED": "true", "FYRODB_NODE_ID": name,
-                "FYRODB_WORKERS": "2" if name == "a" else "1",
-                "FYRODB_CLUSTER_PORT": str(ports[i+count]), "FYRODB_CLUSTER_CONFIG_FILE": str(conf),
+                "REDIS2MONGO_CLUSTER_ENABLED": "true", "REDIS2MONGO_NODE_ID": name,
+                "REDIS2MONGO_WORKERS": "2" if name == "a" else "1",
+                "REDIS2MONGO_CLUSTER_PORT": str(ports[i+count]), "REDIS2MONGO_CLUSTER_CONFIG_FILE": str(conf),
             })
             lifetime.enter_context(node((binaries or {}).get(name, binary), root / name, ports[i], envs[i]))
         clients = [stack.enter_context(Client(port=p, binary=True, timeout=10))
@@ -299,7 +299,7 @@ def main(binary):
             port = reservation.getsockname()[1]
         snapshot = root / "replication" / "r" / "dump.rdb"
         assert snapshot.is_file()
-        with node(binary, root / "restored", port, {"FYRODB_RDB_PATH": str(snapshot)}), \
+        with node(binary, root / "restored", port, {"REDIS2MONGO_RDB_PATH": str(snapshot)}), \
                 Client(port=port, binary=True, timeout=5) as client:
             assert client.call("DBSIZE") == len(values)
             assert client.call("GET", "row:1{bar}") is None
@@ -308,7 +308,7 @@ def main(binary):
 
         timeout_ms = 6000
         with cluster(binary, root / "startup", [*primaries, ("r", "slave a", "")],
-                     FYRODB_CLUSTER_SUSPECT_MS=str(timeout_ms)) as (clients, _, stop):
+                     REDIS2MONGO_CLUSTER_SUSPECT_MS=str(timeout_ms)) as (clients, _, stop):
             check_healthy_startup(*clients)
             check_primary_loss(clients[1], clients[2], stop[0], timeout_ms)
 
@@ -317,7 +317,7 @@ def main(binary):
         # heartbeats and failover.
         timeout_ms = 3000
         with cluster(binary, root / "changed", [*primaries, ("r", "slave a", "")],
-                     FYRODB_CLUSTER_SUSPECT_MS=str(timeout_ms)) as (clients, ports, stop):
+                     REDIS2MONGO_CLUSTER_SUSPECT_MS=str(timeout_ms)) as (clients, ports, stop):
             check_healthy_startup(*clients)
             check_topology_change_keeps_the_cluster_alive(*clients, ports)
             check_primary_loss(clients[1], clients[2], stop[0], timeout_ms)

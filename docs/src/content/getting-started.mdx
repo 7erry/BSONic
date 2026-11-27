@@ -9,7 +9,7 @@ order: 2
 The recommended way to run Redis2Mongo in production:
 
 ```bash
-docker run -d --name fyrodb -p 8000:8000 rana718/fyrodb:latest
+docker run -d --name redis2mongo -p 8000:8000 rana718/redis2mongo:latest
 ```
 
 Redis2Mongo starts on port `8000` by default and is ready to accept connections immediately.
@@ -20,20 +20,20 @@ Redis2Mongo starts on port `8000` by default and is ready to accept connections 
 redis-cli -p 8000
 127.0.0.1:8000> PING
 PONG
-127.0.0.1:8000> SET name fyrodb
+127.0.0.1:8000> SET name redis2mongo
 OK
 127.0.0.1:8000> GET name
-"fyrodb"
+"redis2mongo"
 ```
 
 ## With Persistent Data
 
 ```bash
-docker run -d --name fyrodb \
+docker run -d --name redis2mongo \
   -p 8000:8000 \
-  -v fyrodb-data:/data \
-  -e FYRODB_RDB_PATH=/data/fyrodb.rdb \
-  rana718/fyrodb:latest
+  -v redis2mongo-data:/data \
+  -e REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb \
+  rana718/redis2mongo:latest
 ```
 
 ## Build from Source (Development)
@@ -42,7 +42,7 @@ docker run -d --name fyrodb \
 git clone https://github.com/7erry/Redis2Mongo.git
 cd Redis2Mongo
 cargo build --release
-./target/release/fyro_db
+./target/release/redis2mongo
 ```
 
 ## Requirements

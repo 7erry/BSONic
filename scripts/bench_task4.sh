@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# task-4: FyroDB 4-core / 8-worker server  +  2-core / 4-worker bench runner
+# task-4: Redis2Mongo 4-core / 8-worker server  +  2-core / 4-worker bench runner
 #
-# Server  → pinned to cores 0-3  (8 worker threads via FYRODB_WORKERS=8)
+# Server  → pinned to cores 0-3  (8 worker threads via REDIS2MONGO_WORKERS=8)
 # Bench   → pinned to cores 4-5  (4 goroutines via GOMAXPROCS=4)
 #
 # Usage:
@@ -11,15 +11,15 @@
 #   task task-4 -- -m key                   # KV-only mode
 #
 # Env overrides:
-#   FYRODB_BIN      – path to fyro_db binary  (default: target/release/fyro_db)
-#   FYRODB_PORT     – TCP port                 (default: auto-selected free port)
+#   REDIS2MONGO_BIN      – path to redis2mongo binary  (default: target/release/redis2mongo)
+#   REDIS2MONGO_PORT     – TCP port                 (default: auto-selected free port)
 #   SERVER_CORES    – taskset cpu-list for server  (default: 0-3)
 #   BENCH_CORES     – taskset cpu-list for bench   (default: 4-5)
 # ==============================================================================
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BIN="${FYRODB_BIN:-${CARGO_TARGET_DIR:-$ROOT/target}/release/fyro_db}"
+BIN="${REDIS2MONGO_BIN:-${CARGO_TARGET_DIR:-$ROOT/target}/release/redis2mongo}"
 SERVER_CORES="${SERVER_CORES:-0-3}"
 BENCH_CORES="${BENCH_CORES:-4-5}"
 WORK="$(mktemp -d)"
@@ -44,7 +44,7 @@ trap cleanup EXIT
 [[ -x "$BIN" ]] || die "Binary not found: $BIN  (run: cargo build --release)"
 
 # ── pick a free port ─────────────────────────────────────────────────────────
-PORT="${FYRODB_PORT:-$(python3 -c \
+PORT="${REDIS2MONGO_PORT:-$(python3 -c \
     'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')}"
 
 # ── check taskset availability ───────────────────────────────────────────────
@@ -54,7 +54,7 @@ if command -v taskset &>/dev/null; then
 fi
 
 # ── launch server (8 workers, 4-core pin) ─────────────────────────────────────
-section "Starting FyroDB — 8 workers (server pinned to cores ${SERVER_CORES})"
+section "Starting Redis2Mongo — 8 workers (server pinned to cores ${SERVER_CORES})"
 echo "    Binary : $BIN"
 echo "    Port   : $PORT"
 echo "    Workers: 8"
@@ -65,9 +65,9 @@ SERVER_ENV=(
     MIMALLOC_PURGE_DECOMMITS=1
     MIMALLOC_ARENA_RESERVE=0
     MIMALLOC_ARENA_EAGER_COMMIT=0
-    FYRODB_WORKERS=8
-    FYRODB_PORT="$PORT"
-    FYRODB_RDB_PATH="$WORK/bench.rdb"
+    REDIS2MONGO_WORKERS=8
+    REDIS2MONGO_PORT="$PORT"
+    REDIS2MONGO_RDB_PATH="$WORK/bench.rdb"
 )
 
 if [[ "$USE_TASKSET" == 1 ]]; then

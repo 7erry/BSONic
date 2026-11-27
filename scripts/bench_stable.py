@@ -98,7 +98,7 @@ def ping(port):
 
 
 def environment():
-    env = {k: v for k, v in os.environ.items() if not k.startswith("FYRODB_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("REDIS2MONGO_")}
     env.update(MIMALLOC_ALLOW_THP="0", MIMALLOC_PURGE_DECOMMITS="1", MIMALLOC_ARENA_RESERVE="0", MIMALLOC_ABANDONED_PAGE_PURGE="1", MIMALLOC_ARENA_EAGER_COMMIT="0")
     return env
 
@@ -126,14 +126,14 @@ def run_tcp(args, label, binary, mode, index, root):
     host_before = wait_idle(args)
     prefix = args.out / f"tcp-{label}-{mode}-{index}"
     env = environment()
-    env.update(FYRODB_WORKERS=str(args.workers), FYRODB_WORKER_CORES=",".join(map(str, args.server_cpus)), FYRODB_BIND="127.0.0.1", FYRODB_RDB_INTERVAL="86400", GOMAXPROCS=str(len(args.client_cpus)), MIX_ONLY="mixed,incr,hotkey", MIX_REPEAT=str(args.inner))
+    env.update(REDIS2MONGO_WORKERS=str(args.workers), REDIS2MONGO_WORKER_CORES=",".join(map(str, args.server_cpus)), REDIS2MONGO_BIND="127.0.0.1", REDIS2MONGO_RDB_INTERVAL="86400", GOMAXPROCS=str(len(args.client_cpus)), MIX_ONLY="mixed,incr,hotkey", MIX_REPEAT=str(args.inner))
     if mode == "hotkey":
         env.update(MIX_ONLY="hotkey", MIX_REPEAT="1")
     with tempfile.TemporaryDirectory(prefix="server-", dir=args.out) as work:
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             port = reservation.getsockname()[1]
-        env.update(FYRODB_PORT=str(port), FYRODB_RDB_PATH=str(Path(work) / "snapshot.rdb"))
+        env.update(REDIS2MONGO_PORT=str(port), REDIS2MONGO_RDB_PATH=str(Path(work) / "snapshot.rdb"))
         with open(str(prefix) + ".server.log", "w") as log:
             server = subprocess.Popen(["taskset", "-c", ",".join(map(str, args.server_cpus)), str(binary)], env=env, stdout=log, stderr=log, cwd=root)
             done = threading.Event()
@@ -199,7 +199,7 @@ def run_direct(args, mode, index):
     wait_idle(args)
     prefix = args.out / f"direct-{mode}-{index}"
     env = environment()
-    env["FYRODB_WORKERS"] = str(len(args.direct_cpus))
+    env["REDIS2MONGO_WORKERS"] = str(len(args.direct_cpus))
     rows = []
     repeats = args.inner if mode in ("pub", "mix") else 1
     for part in range(repeats):

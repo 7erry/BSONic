@@ -181,9 +181,9 @@ def main():
                         launch = ['run', '-d', '--name', name, '--network', 'host', '--cpuset-cpus',
                                   ','.join(map(str, server_cpus)), '--memory', args.memory,
                                   '--memory-swap', args.memory, '--ulimit', 'nofile=65536:65536']
-                        env = dict(FYRODB_BIND='127.0.0.1', FYRODB_PORT=port, FYRODB_WORKERS=workers,
-                                   FYRODB_WORKER_CORES=','.join(map(str, server_cpus)), FYRODB_MAX_KEYS=0,
-                                   FYRODB_RDB_INTERVAL=0, FYRODB_RDB_PATH='/tmp/benchmark.rdb')
+                        env = dict(REDIS2MONGO_BIND='127.0.0.1', REDIS2MONGO_PORT=port, REDIS2MONGO_WORKERS=workers,
+                                   REDIS2MONGO_WORKER_CORES=','.join(map(str, server_cpus)), REDIS2MONGO_MAX_KEYS=0,
+                                   REDIS2MONGO_RDB_INTERVAL=0, REDIS2MONGO_RDB_PATH='/tmp/benchmark.rdb')
                         for key, value in env.items():
                             launch += ['-e', f'{key}={value}']
                         launch += [images[label]]

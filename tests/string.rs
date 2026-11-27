@@ -1,7 +1,7 @@
 mod common;
 use common::*;
 use foldhash::{HashMap, HashMapExt};
-use fyro_db::storage::value::StoreValue;
+use redis2mongo::storage::value::StoreValue;
 
 // SET / GET
 

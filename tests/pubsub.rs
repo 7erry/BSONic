@@ -1,4 +1,4 @@
-use fyro_db::pubsub::{PubSub, SubSlot, WorkerNotifier, encode_sub_reply};
+use redis2mongo::pubsub::{PubSub, SubSlot, WorkerNotifier, encode_sub_reply};
 use mio::{Poll, Token, Waker};
 use std::sync::Arc;
 
@@ -388,7 +388,7 @@ fn end_to_end_delivery_through_worker_loop() {
    let port = probe.local_addr().unwrap().port();
    drop(probe);
 
-   let store = Arc::new(fyro_db::storage::store::Store::with_config(2, 64));
+   let store = Arc::new(redis2mongo::storage::store::Store::with_config(2, 64));
    let pubsub = Arc::new(PubSub::new());
    let mut worker_handles: Vec<std::thread::JoinHandle<()>> = Vec::new();
    for idx in 0..2 {
@@ -399,7 +399,7 @@ fn end_to_end_delivery_through_worker_loop() {
             .name(format!("test-worker-{idx}"))
             .stack_size(512 * 1024)
             .spawn(move || {
-               fyro_db::worker::run_worker(&store, &pubsub, port, "127.0.0.1", None, idx)
+               redis2mongo::worker::run_worker(&store, &pubsub, port, "127.0.0.1", None, idx)
             })
             .unwrap(),
       );
@@ -519,7 +519,7 @@ fn end_to_end_delivery_through_worker_loop() {
    }
 
    // Idle workers block in poll() forever; process exit reclaims them.
-   fyro_db::worker::initiate_shutdown();
+   redis2mongo::worker::initiate_shutdown();
 }
 
 #[test]

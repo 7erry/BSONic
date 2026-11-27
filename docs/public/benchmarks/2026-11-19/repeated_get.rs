@@ -1,4 +1,4 @@
-use fyro_db::storage::store::Store;
+use redis2mongo::storage::store::Store;
 use std::{sync::Barrier, thread, time::Instant};
 #[global_allocator]
 static ALLOC: rust_zmalloc::Zmalloc = rust_zmalloc::Zmalloc;

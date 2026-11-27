@@ -1,7 +1,7 @@
 import os
 import socket
 
-PORT = int(os.environ.get("FYRODB_PORT", "8000"))
+PORT = int(os.environ.get("REDIS2MONGO_PORT", "8000"))
 
 class Client:
     def __init__(self, *, port=None, timeout=None, binary=False):

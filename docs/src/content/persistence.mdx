@@ -8,8 +8,8 @@ order: 16
 
 Redis2Mongo uses RDB snapshots — the same persistence model as Redis.
 
-- **On startup** — loads `fyrodb.rdb` from the current directory (if it exists)
-- **Every 5 minutes** — automatic background save (configurable via `FYRODB_RDB_INTERVAL`)
+- **On startup** — loads `redis2mongo.rdb` from the current directory (if it exists)
+- **Every 5 minutes** — automatic background save (configurable via `REDIS2MONGO_RDB_INTERVAL`)
 - **On shutdown** — saves on SIGTERM or Ctrl+C after draining client writes
 - **Manual** — `BGSAVE` command triggers an immediate background save
 
@@ -17,7 +17,7 @@ Redis2Mongo uses RDB snapshots — the same persistence model as Redis.
 
 Saves are crash-safe:
 
-1. Write to temporary file (`fyrodb.rdb.tmp`)
+1. Write to temporary file (`redis2mongo.rdb.tmp`)
 2. `fsync` the file (flush to disk)
 3. `rename` temp → final (atomic on POSIX)
 4. `fsync` the directory
@@ -51,8 +51,8 @@ The save iterates slot-by-slot with brief EBR pins. Between each slot, the guard
 ## Configuration
 
 ```bash
-FYRODB_RDB_PATH=fyrodb.rdb       # snapshot file location
-FYRODB_RDB_INTERVAL=300          # auto-save interval (seconds)
+REDIS2MONGO_RDB_PATH=redis2mongo.rdb       # snapshot file location
+REDIS2MONGO_RDB_INTERVAL=300          # auto-save interval (seconds)
 ```
 
 ## Disable Persistence
@@ -60,7 +60,7 @@ FYRODB_RDB_INTERVAL=300          # auto-save interval (seconds)
 Set the interval to zero to disable automatic snapshots:
 
 ```bash
-FYRODB_RDB_INTERVAL=0
+REDIS2MONGO_RDB_INTERVAL=0
 ```
 
 Manual saves via `BGSAVE` still work.

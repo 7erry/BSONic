@@ -175,7 +175,7 @@ fn avx512_usable() -> bool {
    use std::arch::is_x86_feature_detected as has;
    has!("avx512f") && has!("avx512bw") && has!("avx512vnni") && has!("avx512vpopcntdq") && has!("avx2") && has!("fma")
         // Escape hatch for CPUs that downclock hard on 512-bit work.
-        && std::env::var("FYRODB_DISABLE_AVX512").map_or(true, |v| v != "1")
+        && std::env::var("REDIS2MONGO_DISABLE_AVX512").map_or(true, |v| v != "1")
 }
 
 #[cfg(target_arch = "aarch64")]

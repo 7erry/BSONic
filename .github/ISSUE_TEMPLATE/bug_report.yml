@@ -1,5 +1,5 @@
 name: 🐛 Bug Report
-description: Report a bug, crash, or unexpected behavior in FyroDB
+description: Report a bug, crash, or unexpected behavior in Redis2Mongo
 title: "[Bug]: "
 labels: ["bug"]
 body:
@@ -11,8 +11,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: FyroDB Version or Commit Hash
-      description: What version of FyroDB or git commit are you running?
+      label: Redis2Mongo Version or Commit Hash
+      description: What version of Redis2Mongo or git commit are you running?
       placeholder: "e.g., v0.2.0 or commit abc1234"
     validations:
       required: true
@@ -40,7 +40,7 @@ body:
     attributes:
       label: Describe the Bug
       description: A clear and concise description of what the bug is.
-      placeholder: "When running the command ..., FyroDB returned ... instead of ..."
+      placeholder: "When running the command ..., Redis2Mongo returned ... instead of ..."
     validations:
       required: true
 
@@ -50,7 +50,7 @@ body:
       label: Steps to Reproduce
       description: Step-by-step instructions, minimal reproducible script, or Redis commands to reproduce the issue.
       placeholder: |
-        1. Start server with `fyro_db`
+        1. Start server with `redis2mongo`
         2. Execute `SET foo bar`
         3. Execute `...`
         4. See error

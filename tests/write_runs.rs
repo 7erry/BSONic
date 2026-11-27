@@ -11,15 +11,15 @@ fn spawn_server() -> u16 {
    let port = probe.local_addr().unwrap().port();
    drop(probe);
 
-   let store = Arc::new(fyro_db::storage::store::Store::with_config(2, usize::MAX));
-   let pubsub = Arc::new(fyro_db::pubsub::PubSub::new());
+   let store = Arc::new(redis2mongo::storage::store::Store::with_config(2, usize::MAX));
+   let pubsub = Arc::new(redis2mongo::pubsub::PubSub::new());
    for idx in 0..2 {
       let store = Arc::clone(&store);
       let pubsub = Arc::clone(&pubsub);
       std::thread::Builder::new()
          .name(format!("wr-test-worker-{idx}"))
          .stack_size(512 * 1024)
-         .spawn(move || fyro_db::worker::run_worker(&store, &pubsub, port, "127.0.0.1", None, idx))
+         .spawn(move || redis2mongo::worker::run_worker(&store, &pubsub, port, "127.0.0.1", None, idx))
          .unwrap();
    }
    std::thread::sleep(Duration::from_millis(500));

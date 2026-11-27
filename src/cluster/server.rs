@@ -48,7 +48,7 @@ pub fn start_listener(
    let peer_timeout = config.suspect_timeout;
    let auth_token = config.auth_token.clone();
    let handle = thread::Builder::new()
-      .name("fyrodb-cluster-listener".into())
+      .name("redis2mongo-cluster-listener".into())
       .stack_size(64 * 1024)
       .spawn(move || {
          for stream in listener.incoming() {
@@ -67,7 +67,7 @@ pub fn start_listener(
                   let peer_store = Arc::clone(&store);
                   let peer_timeout = peer_timeout;
                   let _ = thread::Builder::new()
-                     .name("fyrodb-cluster-peer".into())
+                     .name("redis2mongo-cluster-peer".into())
                      .stack_size(64 * 1024)
                      .spawn(move || {
                         let _permit = permit;
@@ -86,7 +86,7 @@ pub fn start_listener(
                         )
                      });
                }
-               Err(error) => eprintln!("fyrodb cluster accept error: {error}"),
+               Err(error) => eprintln!("redis2mongo cluster accept error: {error}"),
             }
          }
       })?;
@@ -173,7 +173,7 @@ fn handle_peer(
    }
    let mut replica_applier = ReplicaApplier::new(store.replica_applied_offset());
    let snapshot_path =
-      std::env::temp_dir().join(format!("fyrodb-replica-{}-{remote_id}.rdb", ctx.local_id));
+      std::env::temp_dir().join(format!("redis2mongo-replica-{}-{remote_id}.rdb", ctx.local_id));
    let mut snapshot_file: Option<std::fs::File> = None;
    let mut snapshot_header: Option<(u64, u64)> = None;
    // One Arc + version per connection; a topology clone only happens when the

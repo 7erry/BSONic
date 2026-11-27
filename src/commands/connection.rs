@@ -93,9 +93,9 @@ pub fn bgsave(store: &Arc<Store>, out: &mut Vec<u8>) {
       return resp::write_err(out, "Background save already in progress");
    }
    let store = Arc::clone(store);
-   let path = std::env::var("FYRODB_RDB_PATH").unwrap_or_else(|_| "fyrodb.rdb".to_string());
+   let path = std::env::var("REDIS2MONGO_RDB_PATH").unwrap_or_else(|_| "redis2mongo.rdb".to_string());
    std::thread::Builder::new()
-      .name("fyrodb-bgsave".into())
+      .name("redis2mongo-bgsave".into())
       .spawn(move || {
          match rdb::save(&store, &path) {
             Ok(()) => eprintln!("[rdb] BGSAVE complete"),
@@ -132,7 +132,7 @@ pub fn flushdb(store: &Store, out: &mut Vec<u8>) {
 }
 
 pub fn save(store: &Arc<Store>, out: &mut Vec<u8>) {
-   let path = std::env::var("FYRODB_RDB_PATH").unwrap_or_else(|_| "fyrodb.rdb".to_string());
+   let path = std::env::var("REDIS2MONGO_RDB_PATH").unwrap_or_else(|_| "redis2mongo.rdb".to_string());
    match crate::storage::rdb::save(store, &path) {
       Ok(()) => resp::write_ok(out),
       Err(e) => resp::write_err(out, &format!("save failed: {e}")),
@@ -650,7 +650,7 @@ pub fn hello(_parts: &[&str], out: &mut Vec<u8>) {
    } else {
       resp::write_array_header(out, 14);
       resp::write_bulk(out, "server");
-      resp::write_bulk(out, "fyrodb");
+      resp::write_bulk(out, "redis2mongo");
       resp::write_bulk(out, "version");
       resp::write_bulk(out, "8.2.0");
       resp::write_bulk(out, "proto");
@@ -670,7 +670,7 @@ pub fn select(parts: &[&str], out: &mut Vec<u8>) {
    match parts {
       [_, idx] => match idx.parse::<u32>() {
          Ok(0) => resp::write_ok(out),
-         Ok(_) => resp::write_err(out, "FyroDB only supports DB 0"),
+         Ok(_) => resp::write_err(out, "Redis2Mongo only supports DB 0"),
          Err(_) => resp::write_err(out, "value is not an integer or out of range"),
       },
       _ => resp::write_wrong_args(out, "select"),
@@ -751,43 +751,43 @@ pub fn object_cmd(parts: &[&str], store: &Store, out: &mut Vec<u8>) {
          Some(e) if e.is_expired() => resp::write_err(out, "no such key"),
          Some(e) => {
             let encoding = match &e.value {
-               crate::storage::value::FyroDB::String(s) => {
+               crate::storage::value::Redis2Mongo::String(s) => {
                   if s.parse::<i64>().is_ok() {
                      "int"
                   } else {
                      "embstr"
                   }
                }
-               crate::storage::value::FyroDB::Hash(h) => {
+               crate::storage::value::Redis2Mongo::Hash(h) => {
                   if h.len() <= 128 {
                      "listpack"
                   } else {
                      "hashtable"
                   }
                }
-               crate::storage::value::FyroDB::List(l) => {
+               crate::storage::value::Redis2Mongo::List(l) => {
                   if l.len() <= 128 {
                      "listpack"
                   } else {
                      "quicklist"
                   }
                }
-               crate::storage::value::FyroDB::Set(s) => {
+               crate::storage::value::Redis2Mongo::Set(s) => {
                   if s.len() <= 128 {
                      "listpack"
                   } else {
                      "hashtable"
                   }
                }
-               crate::storage::value::FyroDB::ZSet(z) => {
+               crate::storage::value::Redis2Mongo::ZSet(z) => {
                   if z.len() <= 128 {
                      "listpack"
                   } else {
                      "skiplist"
                   }
                }
-               crate::storage::value::FyroDB::Json(_) => "raw",
-               crate::storage::value::FyroDB::Stream(_) => "stream",
+               crate::storage::value::Redis2Mongo::Json(_) => "raw",
+               crate::storage::value::Redis2Mongo::Stream(_) => "stream",
             };
             resp::write_bulk(out, encoding);
          }
@@ -849,11 +849,11 @@ pub fn sort_cmd(parts: &[&str], store: &Store, out: &mut Vec<u8>) {
       None => vec![],
       Some(e) if e.is_expired() => vec![],
       Some(e) => match &e.value {
-         crate::storage::value::FyroDB::List(l) => {
+         crate::storage::value::Redis2Mongo::List(l) => {
             l.iter().map(crate::storage::value::SmallStr::new).collect()
          }
-         crate::storage::value::FyroDB::Set(s) => s.iter().map(|m| m.to_small_str()).collect(),
-         crate::storage::value::FyroDB::ZSet(z) => z.members().cloned().collect(),
+         crate::storage::value::Redis2Mongo::Set(s) => s.iter().map(|m| m.to_small_str()).collect(),
+         crate::storage::value::Redis2Mongo::ZSet(z) => z.members().cloned().collect(),
          _ => {
             return resp::write_err(out, "WRONGTYPE");
          }

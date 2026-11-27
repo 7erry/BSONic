@@ -1,6 +1,6 @@
-use fyro_db::commands;
-use fyro_db::storage::store::Store;
-use fyro_db::storage::value::{SmallStr, StoreValue};
+use redis2mongo::commands;
+use redis2mongo::storage::store::Store;
+use redis2mongo::storage::value::{SmallStr, StoreValue};
 use std::sync::Arc;
 
 fn run(store: &Arc<Store>, parts: &[&str]) -> Vec<u8> {

@@ -10,11 +10,11 @@ const OPS_PER_THREAD: usize = 100_000;
 const INITIAL_KEYS: usize = 20_000;
 
 #[test]
-fn test_dashmap_vs_scc_vs_fyrodb_custommap() {
+fn test_dashmap_vs_scc_vs_redis2mongo_custommap() {
    println!(
       "\n========================================================================================="
    );
-   println!("     CONCURRENT HASHMAP TEST: DashMap vs scc::HashMap vs FyroDB CustomMap");
+   println!("     CONCURRENT HASHMAP TEST: DashMap vs scc::HashMap vs Redis2Mongo CustomMap");
    println!(
       "     Workload: String Keys | Threads: {} | Keys: {} | Ops/Thread: {}",
       NUM_THREADS, INITIAL_KEYS, OPS_PER_THREAD
@@ -41,7 +41,7 @@ fn test_dashmap_vs_scc_vs_fyrodb_custommap() {
    // 4. scc::HashMap AHash
    let (s_ah_r, s_ah_mix, s_ah_w) = bench_scc_ahash(&keys);
 
-   // 5. FyroDB CustomMap
+   // 5. Redis2Mongo CustomMap
    let (f_r, f_mix, f_w) = bench_fyro_custommap(&keys);
 
    println!(
@@ -76,7 +76,7 @@ fn test_dashmap_vs_scc_vs_fyrodb_custommap() {
    );
    println!(
       "{:<35} | {:>10.2} M/s | {:>10.2} M/s | {:>10.2} M/s",
-      "FyroDB CustomMap (FoldHash+EBR)", f_r, f_mix, f_w
+      "Redis2Mongo CustomMap (FoldHash+EBR)", f_r, f_mix, f_w
    );
    println!(
       "=========================================================================================\n"

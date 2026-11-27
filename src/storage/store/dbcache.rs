@@ -1,5 +1,5 @@
 use super::Store;
-use fyro_dbcache::DbCacheStorage;
+use redis2mongo_dbcache::DbCacheStorage;
 
 impl DbCacheStorage for Store {
    fn get(&self, key: &str) -> Option<String> {

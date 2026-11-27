@@ -229,7 +229,7 @@ func findServerPID(port int) int {
 	out, err := exec.Command("sh", "-c",
 		fmt.Sprintf("ss -tlnp sport = :%d 2>/dev/null | awk 'NR>1{print $NF}'", port)).Output()
 	if err == nil {
-		// ss output format: users:(("fyro_db",pid=12345,fd=7))
+		// ss output format: users:(("redis2mongo",pid=12345,fd=7))
 		s := string(out)
 		if idx := strings.Index(s, "pid="); idx >= 0 {
 			rest := s[idx+4:]
@@ -253,7 +253,7 @@ func findServerPID(port int) int {
 	}
 
 	// Fallback: scan /proc/*/comm for known binary names.
-	for _, name := range []string{"fyro_db", "redis-server", "dragonfly"} {
+	for _, name := range []string{"redis2mongo", "redis-server", "dragonfly"} {
 		matches, _ := filepath.Glob("/proc/*/comm")
 		for _, m := range matches {
 			data, err := os.ReadFile(m)

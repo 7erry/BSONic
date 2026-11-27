@@ -1,4 +1,4 @@
-//! bench_all_v — FyroDB RESP benchmark.
+//! bench_all_v — Redis2Mongo RESP benchmark.
 //!
 //! Benchmarks both subsystems in a single run and prints a unified summary
 //! table. Vector benchmarks are intentionally excluded.
@@ -7,9 +7,9 @@
 //!   cargo run --release --features bench-tools --bin bench_all_v [-- --smoke]
 //!
 //! Environment:
-//!   FYRODB_WORKERS=N   override RESP worker count (default: num_cpus)
+//!   REDIS2MONGO_WORKERS=N   override RESP worker count (default: num_cpus)
 
-use fyro_db::storage::store::Store;
+use redis2mongo::storage::store::Store;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -79,7 +79,7 @@ fn print_summary(rows: &[Row]) {
    println!("══════════════════════════════════════════════════════════════════════════");
 }
 
-// ── RESP (FyroDB) TCP helpers ─────────────────────────────────────────────────
+// ── RESP (Redis2Mongo) TCP helpers ─────────────────────────────────────────────────
 
 fn resp_connect(port: u16) -> TcpStream {
    let s = TcpStream::connect(("127.0.0.1", port)).expect("resp connect");
@@ -168,14 +168,14 @@ fn main() {
       (8usize, 500_000usize, 2_500usize)
    };
 
-   let workers: usize = std::env::var("FYRODB_WORKERS")
+   let workers: usize = std::env::var("REDIS2MONGO_WORKERS")
       .ok()
       .and_then(|v| v.parse().ok())
       .filter(|&w: &usize| w > 0)
       .unwrap_or_else(num_cpus::get);
 
    println!("══════════════════════════════════════════════════════════════════════════");
-   println!("                      FyroDB RESP Benchmark   (bench-all-v)             ");
+   println!("                      Redis2Mongo RESP Benchmark   (bench-all-v)             ");
    println!("══════════════════════════════════════════════════════════════════════════");
    println!("  RESP workers: {workers} | RESP clients: {resp_c}×{resp_ops} ops");
    if smoke {
@@ -185,7 +185,7 @@ fn main() {
 
    let mut rows: Vec<Row> = Vec::new();
 
-   // ── FyroDB RESP server ────────────────────────────────────────────────────
+   // ── Redis2Mongo RESP server ────────────────────────────────────────────────────
    let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
    let resp_port = probe.local_addr().unwrap().port();
    drop(probe);
@@ -194,13 +194,13 @@ fn main() {
       32,
       (resp_c * resp_ops * 2).max(2_000_000),
    ));
-   let pubsub = Arc::new(fyro_db::pubsub::PubSub::new());
+   let pubsub = Arc::new(redis2mongo::pubsub::PubSub::new());
    for idx in 0..workers {
       let s = Arc::clone(&resp_store);
       let p = Arc::clone(&pubsub);
       std::thread::Builder::new()
          .name(format!("bench-resp-{idx}"))
-         .spawn(move || fyro_db::worker::run_worker(&s, &p, resp_port, "127.0.0.1", None, idx))
+         .spawn(move || redis2mongo::worker::run_worker(&s, &p, resp_port, "127.0.0.1", None, idx))
          .unwrap();
    }
    std::thread::sleep(Duration::from_millis(100));
@@ -213,10 +213,10 @@ fn main() {
       w.read_exact(&mut pong).unwrap();
    }
 
-   // ── Section 1: FyroDB RESP ────────────────────────────────────────────────
+   // ── Section 1: Redis2Mongo RESP ────────────────────────────────────────────────
    let total_resp = (resp_c * resp_ops) as u64;
    println!(
-      "── FyroDB RESP  ({resp_c} clients × {resp_ops} ops, batch {batch}) ─────────────────────────────"
+      "── Redis2Mongo RESP  ({resp_c} clients × {resp_ops} ops, batch {batch}) ─────────────────────────────"
    );
 
    let el = bench_resp(resp_port, resp_c, resp_ops, batch, true, 5);
@@ -226,7 +226,7 @@ fn main() {
       fmt_rate(total_resp as f64 / el.as_secs_f64())
    );
    rows.push(Row {
-      section: "FyroDB",
+      section: "Redis2Mongo",
       label: "SET pipelined",
       ops: total_resp,
       elapsed: el,
@@ -240,7 +240,7 @@ fn main() {
       fmt_rate(total_resp as f64 / el.as_secs_f64())
    );
    rows.push(Row {
-      section: "FyroDB",
+      section: "Redis2Mongo",
       label: "GET pipelined",
       ops: total_resp,
       elapsed: el,

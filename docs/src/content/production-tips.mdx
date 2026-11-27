@@ -30,51 +30,51 @@ More workers can increase shared-counter traffic, cache/memory pressure and allo
 ### High-Throughput (dedicated server, 8+ cores)
 
 ```bash
-FYRODB_WORKERS=0          # auto-detect CPU cores
-FYRODB_SHARDS=0           # auto (workers × 4)
-FYRODB_MAX_KEYS=10000000  # 10M keys
-FYRODB_MAX_CLIENTS=50000
+REDIS2MONGO_WORKERS=0          # auto-detect CPU cores
+REDIS2MONGO_SHARDS=0           # auto (workers × 4)
+REDIS2MONGO_MAX_KEYS=10000000  # 10M keys
+REDIS2MONGO_MAX_CLIENTS=50000
 ```
 
 ### Memory-Constrained (Docker, 512MB limit)
 
 ```bash
-FYRODB_WORKERS=2
-FYRODB_SHARDS=8
-FYRODB_MAX_KEYS=1000000
-FYRODB_MAX_CLIENTS=5000
+REDIS2MONGO_WORKERS=2
+REDIS2MONGO_SHARDS=8
+REDIS2MONGO_MAX_KEYS=1000000
+REDIS2MONGO_MAX_CLIENTS=5000
 ```
 
 ### Low-Latency (small dataset, fast responses)
 
 ```bash
-FYRODB_WORKERS=4
-FYRODB_SHARDS=16
-FYRODB_MAX_KEYS=100000
+REDIS2MONGO_WORKERS=4
+REDIS2MONGO_SHARDS=16
+REDIS2MONGO_MAX_KEYS=100000
 ```
 
 ## Docker Best Practices
 
 ```yaml
 services:
-  fyrodb:
-    image: rana718/fyrodb:latest
+  redis2mongo:
+    image: rana718/redis2mongo:latest
     ports:
       - "8000:8000"
     environment:
-      - FYRODB_WORKERS=0
-      - FYRODB_MAX_KEYS=5000000
-      - FYRODB_RDB_PATH=/data/fyrodb.rdb
-      - FYRODB_MALLOC_PURGE_DELAY_MS=0
+      - REDIS2MONGO_WORKERS=0
+      - REDIS2MONGO_MAX_KEYS=5000000
+      - REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb
+      - REDIS2MONGO_MALLOC_PURGE_DELAY_MS=0
     volumes:
-      - fyrodb-data:/data
+      - redis2mongo-data:/data
     deploy:
       resources:
         limits:
           memory: 2G
 ```
 
-Redis2Mongo sets its allocator options at startup, which overrides `MIMALLOC_PURGE_DELAY`. Use `FYRODB_MALLOC_PURGE_DELAY_MS=0` instead to return freed memory to the OS immediately; this keeps container RSS close to live data at the cost of more page faults when memory is reused. The default is 3,000 ms. Independently, a worker that has been idle for one second returns its freed allocator memory.
+Redis2Mongo sets its allocator options at startup, which overrides `MIMALLOC_PURGE_DELAY`. Use `REDIS2MONGO_MALLOC_PURGE_DELAY_MS=0` instead to return freed memory to the OS immediately; this keeps container RSS close to live data at the cost of more page faults when memory is reused. The default is 3,000 ms. Independently, a worker that has been idle for one second returns its freed allocator memory.
 
 ## Memory Behavior
 
@@ -122,14 +122,14 @@ For thousands of idle connections, memory per connection is minimal. Under load,
 
 ## Persistence
 
-- RDB saves every 300 seconds by default (`FYRODB_RDB_INTERVAL`)
+- RDB saves every 300 seconds by default (`REDIS2MONGO_RDB_INTERVAL`)
 - Saves are atomic: temp file → fsync → rename
 - BGSAVE runs in a background thread (no fork, no copy-on-write spike)
 - On SIGTERM/Ctrl+C, a final save is performed before shutdown
 
 For write-heavy workloads, increase the interval:
 ```bash
-FYRODB_RDB_INTERVAL=600  # save every 10 minutes
+REDIS2MONGO_RDB_INTERVAL=600  # save every 10 minutes
 ```
 
 ## Monitoring
@@ -151,4 +151,4 @@ Key metrics:
 
 ## DB Cache Proxy in Production
 
-Set `FYRODB_PROXY_UPSTREAM_URL` to a `mongodb://` or `mongodb+srv://` Atlas URI and publish `FYRODB_PROXY_PORT` (default `27017`). Clients authenticate with SCRAM-SHA-256 when the URI contains a user and password. Cached finds stay until a write to that namespace.
+Set `REDIS2MONGO_PROXY_UPSTREAM_URL` to a `mongodb://` or `mongodb+srv://` Atlas URI and publish `REDIS2MONGO_PROXY_PORT` (default `27017`). Clients authenticate with SCRAM-SHA-256 when the URI contains a user and password. Cached finds stay until a write to that namespace.

@@ -7,11 +7,11 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 triple="$(rustc -vV | sed -n 's/^host: //p')"
 target="${CARGO_TARGET_DIR:-$root/target}"
 if [[ "${1:-}" == "bolt" ]]; then
-    bin="$target/$triple/release/fyro_db-bolt-instrumented"
+    bin="$target/$triple/release/redis2mongo-bolt-instrumented"
 else
-    bin="$target/$triple/release/fyro_db"
+    bin="$target/$triple/release/redis2mongo"
 fi
-export FYRODB_BIN="$bin"
+export REDIS2MONGO_BIN="$bin"
 "$root/scripts/bench_local.sh" -m key
 "$root/scripts/bench_local.sh" -m mix
 "$root/scripts/bench_local.sh" -m lat -dur 10s -keys 500000

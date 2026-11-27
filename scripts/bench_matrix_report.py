@@ -99,9 +99,9 @@ def main():
     with (root/'throughput.csv').open('w',newline='') as f:
         w=csv.writer(f);w.writerow(['core','backend','profile','metric','median_ops_s','min_ops_s','max_ops_s','CV_pct','CI95_low','CI95_high'])
         for (c,s,p,m),v in stats.items():w.writerow([c,s,p,m,v['median'],v['minimum'],v['maximum'],v['cv_pct'],*v['median_ci95']])
-    title='FyroDB and Dragonfly: protected operations, memory, and scaling'
+    title='Redis2Mongo and Dragonfly: protected operations, memory, and scaling'
     body='<h1>'+title+'</h1><p>Fresh, pinned Docker containers; no swap; identical per-case memory limits. Medians and variability are retained. Throughput targets apply to multicore and maximum settings; single-core runs provide the scaling reference. Targets are goals, not promised scores. Failed validation and unsupported features remain visible below.</p>'
-    body+='<p>Revision provenance: the broad three-backend matrix used the first candidate. Final allocator and connection-slab refinements were then measured separately for FyroDB; where available, those samples replace earlier FyroDB samples in the tables. The full raw history remains below. Lazy prefetch storage was rejected after it increased connection-burst RSS. Native regression and data tests were rerun after the refinement.</p>'
+    body+='<p>Revision provenance: the broad three-backend matrix used the first candidate. Final allocator and connection-slab refinements were then measured separately for Redis2Mongo; where available, those samples replace earlier Redis2Mongo samples in the tables. The full raw history remains below. Lazy prefetch storage was rejected after it increased connection-burst RSS. Native regression and data tests were rerun after the refinement.</p>'
     body+='<p><b>Outcome:</b> The throughput targets were not reached. Warm SET, GET, and stream rates improved in the tested multicore workloads, but the final cold pipeline-64 SET median was below its paired baseline. This is not a blanket no-regression result.</p>'
     body+='<h2>Implemented changes</h2><p>The baseline is the previous validated safe image, rather than the original crashing release. The current image adds smaller read-ahead chunks, direct stream-ID decimal encoding, and a FLAT arena without unused HNSW neighbor slots. Bulk vector encoding now holds its structural write lock and validates unique IDs before parallel writes. New regression tests cover ID widths, vector overwrite/scan atomicity, compact arena persistence/reordering, duplicate batch IDs, and connection/value memory budgets. Auxiliary vector-buffer accounting was corrected; compare resident memory alongside reported index bytes.</p>'
     body+='<h2>Targets</h2>'+table(['CPU setting','workload','target ops/s','current median ops/s','CV','met'],[[g['core'],g['metric'],rate(g['target']),rate(g['median']),f"{g['cv_pct']:.1f}%",g['met']] for g in goals])
@@ -140,7 +140,7 @@ def main():
                 if r['core']!=core or r['side']!=side or not r['profile'].startswith('ann-'):continue
                 for d in r.get('data',[]):
                     for v in d.get('latency',[]):ann.append([side,r['profile'],v['label'],rate(v['ops_per_sec']),f"{100*v.get('recall',0):.2f}%",round(v['p99_ns']/1e6,3)])
-        if ann:body+='<h3>ANN quality alongside speed</h3><p>Default traversal encoding differs by backend. FLAT in the FyroDB baseline uses an Int8 shortlist and does not guarantee exact retrieval. Do not interpret QPS without recall. Vector memory accounting in the new version includes previously omitted auxiliary buffers.</p>'+table(['backend','algorithm','query setting','queries/s','recall@10','p99 ms'],ann)
+        if ann:body+='<h3>ANN quality alongside speed</h3><p>Default traversal encoding differs by backend. FLAT in the Redis2Mongo baseline uses an Int8 shortlist and does not guarantee exact retrieval. Do not interpret QPS without recall. Vector memory accounting in the new version includes previously omitted auxiliary buffers.</p>'+table(['backend','algorithm','query setting','queries/s','recall@10','p99 ms'],ann)
         memory={}
         for r in selected:
             if r['core']==core and r['profile']=='memory':
@@ -149,7 +149,7 @@ def main():
         mem=[[side,scenario,len(v),round(statistics.median(x['used_bytes_per_key'] for x in v),2),round(statistics.median(x['rss_bytes_per_key'] for x in v),2)] for (side,scenario),v in memory.items()]
         if mem:body+='<h3>Value-type memory: median across runs</h3><p>Per-key RSS figures are deltas and can reflect allocator reclamation. Total process RSS is the capacity measure.</p>'+table(['backend','scenario','runs','allocated bytes/key','RSS bytes/key'],mem)
         body+='</section>'
-    body+='<p>PostgreSQL cache proxy results are FyroDB-only: Dragonfly does not implement that wire-protocol service, so it has no throughput score for it.</p>'
+    body+='<p>PostgreSQL cache proxy results are Redis2Mongo-only: Dragonfly does not implement that wire-protocol service, so it has no throughput score for it.</p>'
     skips=[]
     for r in rows:
         prefix=f"{r['side']}-{r['core']}-{r['config']}-{r['profile']}-{r['round']}-"

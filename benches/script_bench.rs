@@ -1,11 +1,11 @@
-//! script_bench — FyroDB Lua scripting benchmark suite.
+//! script_bench — Redis2Mongo Lua scripting benchmark suite.
 //! Measures single-thread and multi-thread throughput for EVAL and EVALSHA.
 //!
 //! Run with:
 //!   cargo bench --bench script_bench
 
-use fyro_db::commands;
-use fyro_db::storage::store::Store;
+use redis2mongo::commands;
+use redis2mongo::storage::store::Store;
 use rust_zmalloc::Zmalloc;
 use std::sync::Arc;
 use std::time::Instant;
@@ -39,7 +39,7 @@ fn bench_rate(label: &str, ops: usize, mut f: impl FnMut()) {
 
 fn main() {
    println!("\n============================================================");
-   println!("          ⚡ FYRODB LUA SCRIPTING BENCHMARK ⚡              ");
+   println!("          ⚡ REDIS2MONGO LUA SCRIPTING BENCHMARK ⚡              ");
    println!("============================================================\n");
 
    let store = Arc::new(Store::new());

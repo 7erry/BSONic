@@ -65,7 +65,7 @@ pub fn start_mongo_proxy(
    let listener = TcpListener::bind(listen)?;
    let shared = Arc::new(Shared::new(backend, users.clone()));
    thread::Builder::new()
-      .name("fyrodb-mongo-proxy".into())
+      .name("redis2mongo-mongo-proxy".into())
       .spawn(move || accept_loop(listener, shared))
 }
 
@@ -77,7 +77,7 @@ pub fn spawn_mongo_proxy(
    let addr = listener.local_addr()?;
    let shared = Arc::new(Shared::new(backend, users.clone()));
    thread::Builder::new()
-      .name("fyrodb-mongo-test".into())
+      .name("redis2mongo-mongo-test".into())
       .spawn(move || accept_loop(listener, shared))?;
    Ok(addr)
 }
@@ -122,11 +122,11 @@ fn accept_loop<B: MongoBackend + 'static>(listener: TcpListener, shared: Arc<Sha
       };
       let shared = Arc::clone(&shared);
       let _ = thread::Builder::new()
-         .name("fyrodb-mongo-conn".into())
+         .name("redis2mongo-mongo-conn".into())
          .spawn(move || {
             if let Err(err) = serve_conn(stream, &shared) {
                if err.kind() != io::ErrorKind::UnexpectedEof {
-                  eprintln!("fyrodb: mongo proxy connection: {err}");
+                  eprintln!("redis2mongo: mongo proxy connection: {err}");
                }
             }
          });

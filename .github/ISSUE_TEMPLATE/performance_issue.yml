@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Performance is the defining goal of FyroDB. If you observe any unexpected latency, throughput degradation, or regression, please fill out this form.
+        Performance is the defining goal of Redis2Mongo. If you observe any unexpected latency, throughput degradation, or regression, please fill out this form.
 
   - type: input
     id: environment
@@ -50,7 +50,7 @@ body:
       label: Steps to Reproduce the Benchmark
       description: Exact commands run (e.g., with `bench/`, `redis-benchmark`, `memtier_benchmark`, or custom script)
       placeholder: |
-        1. Start fyrodb: `FYRODB_WORKERS=12 ./target/release/fyro_db`
+        1. Start redis2mongo: `REDIS2MONGO_WORKERS=12 ./target/release/redis2mongo`
         2. Run: `go run bench/main.go -m key -c 100 -p 64`
       render: shell
     validations:

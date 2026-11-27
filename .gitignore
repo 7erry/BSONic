@@ -3,8 +3,8 @@
 temp/
 **/target/
 .claude/
-fyrodb_*
-bench/fyrodb-test
+redis2mongo_*
+bench/redis2mongo-test
 
 **/__pycache__/
 

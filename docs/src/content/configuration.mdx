@@ -10,51 +10,51 @@ All configuration is via environment variables. Every setting has a production-r
 
 | Variable              | Default         | Description                                                                 |
 | --------------------- | --------------- | --------------------------------------------------------------------------- |
-| `FYRODB_PORT`         | `8000`          | TCP listening port (RESP protocol)                                          |
-| `FYRODB_BIND`         | `0.0.0.0`       | Bind address                                                                |
-| `FYRODB_WORKERS`      | `0` (auto)      | Worker threads — `0` = number of CPU cores                                  |
-| `FYRODB_SHARDS`       | `0` (auto)      | Hash map shards — `0` = workers × 4, rounded to power of 2                 |
-| `FYRODB_MAX_KEYS`     | `0` (unlimited) | Key ceiling; `0` = no limit. Reads and freeing commands always work.        |
-| `FYRODB_MAX_CLIENTS`  | `10000`         | Max concurrent KV connections                                               |
-| `FYRODB_AUTH`         | (none)          | Password for AUTH command — empty = no auth required                        |
-| `FYRODB_RDB_PATH`     | `fyrodb.rdb`    | RDB snapshot file path                                                      |
-| `FYRODB_RDB_INTERVAL` | `300`           | Auto-save interval in seconds; `0` disables automatic snapshots              |
-| `FYRODB_IO_URING`     | `false`         | Request batched socket sends at worker startup on Linux builds with the `io-uring` feature. |
-| `FYRODB_BUSY_POLL_US` | `0` (disabled)  | Spin-poll window in microseconds before sleeping in epoll — `0` = off      |
-| `FYRODB_SOCKET_BUFFER_BYTES` | `8388608` | SO_SNDBUF/SO_RCVBUF for client sockets — `0` = kernel autotuning |
-| `FYRODB_MALLOC_PURGE_DELAY_MS` | `3000` | Delay before freed allocator memory returns to the OS — `0` = immediately |
-| `FYRODB_MALLOC_ARENA_RESERVE_MB` | `0` | Allocator arena reservation from startup. `0` maps each heap page separately (lowest peak RSS) until the heap reaches `FYRODB_MALLOC_ARENA_SWITCH_MB`, then switches to arenas automatically so large heaps stay far below the kernel's `vm.max_map_count` |
-| `FYRODB_MALLOC_ARENA_SWITCH_MB` | `1024` | Heap size at which the allocator switches to arenas (see above). No tuning needed; raise `vm.max_map_count` only if you set this above ~3000 |
+| `REDIS2MONGO_PORT`         | `8000`          | TCP listening port (RESP protocol)                                          |
+| `REDIS2MONGO_BIND`         | `0.0.0.0`       | Bind address                                                                |
+| `REDIS2MONGO_WORKERS`      | `0` (auto)      | Worker threads — `0` = number of CPU cores                                  |
+| `REDIS2MONGO_SHARDS`       | `0` (auto)      | Hash map shards — `0` = workers × 4, rounded to power of 2                 |
+| `REDIS2MONGO_MAX_KEYS`     | `0` (unlimited) | Key ceiling; `0` = no limit. Reads and freeing commands always work.        |
+| `REDIS2MONGO_MAX_CLIENTS`  | `10000`         | Max concurrent KV connections                                               |
+| `REDIS2MONGO_AUTH`         | (none)          | Password for AUTH command — empty = no auth required                        |
+| `REDIS2MONGO_RDB_PATH`     | `redis2mongo.rdb`    | RDB snapshot file path                                                      |
+| `REDIS2MONGO_RDB_INTERVAL` | `300`           | Auto-save interval in seconds; `0` disables automatic snapshots              |
+| `REDIS2MONGO_IO_URING`     | `false`         | Request batched socket sends at worker startup on Linux builds with the `io-uring` feature. |
+| `REDIS2MONGO_BUSY_POLL_US` | `0` (disabled)  | Spin-poll window in microseconds before sleeping in epoll — `0` = off      |
+| `REDIS2MONGO_SOCKET_BUFFER_BYTES` | `8388608` | SO_SNDBUF/SO_RCVBUF for client sockets — `0` = kernel autotuning |
+| `REDIS2MONGO_MALLOC_PURGE_DELAY_MS` | `3000` | Delay before freed allocator memory returns to the OS — `0` = immediately |
+| `REDIS2MONGO_MALLOC_ARENA_RESERVE_MB` | `0` | Allocator arena reservation from startup. `0` maps each heap page separately (lowest peak RSS) until the heap reaches `REDIS2MONGO_MALLOC_ARENA_SWITCH_MB`, then switches to arenas automatically so large heaps stay far below the kernel's `vm.max_map_count` |
+| `REDIS2MONGO_MALLOC_ARENA_SWITCH_MB` | `1024` | Heap size at which the allocator switches to arenas (see above). No tuning needed; raise `vm.max_map_count` only if you set this above ~3000 |
 
 ### KV Engine Examples
 
 ```bash
 # Default (unlimited keys, auto workers)
-docker run -p 8000:8000 rana718/fyrodb:latest
+docker run -p 8000:8000 rana718/redis2mongo:latest
 
 # High-capacity with auth
 docker run -p 6379:6379 \
-  -e FYRODB_PORT=6379 \
-  -e FYRODB_MAX_KEYS=10000000 \
-  -e FYRODB_AUTH=strongpassword \
-  rana718/fyrodb:latest
+  -e REDIS2MONGO_PORT=6379 \
+  -e REDIS2MONGO_MAX_KEYS=10000000 \
+  -e REDIS2MONGO_AUTH=strongpassword \
+  rana718/redis2mongo:latest
 
 # Persistent data, save every 60s
 docker run -p 8000:8000 \
-  -e FYRODB_RDB_INTERVAL=60 \
-  -e FYRODB_RDB_PATH=/data/fyrodb.rdb \
-  -v fyrodb-data:/data \
-  rana718/fyrodb:latest
+  -e REDIS2MONGO_RDB_INTERVAL=60 \
+  -e REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb \
+  -v redis2mongo-data:/data \
+  rana718/redis2mongo:latest
 ```
 
 ### KV Sizing Guide
 
-- **`FYRODB_WORKERS`** — defaults to CPU core count. Reduce to leave cores for other processes.
-- **`FYRODB_SHARDS`** — more shards = less lock contention between threads. Default (workers × 4) is optimal for most workloads.
-- **`FYRODB_MAX_KEYS`** — set to control memory use. When the limit is reached, writes that grow the keyspace return `-OOM`; reads, DEL, and expiry always work.
-- **`FYRODB_AUTH`** — set to require `AUTH password` from every client before any commands are accepted.
-- **`FYRODB_SOCKET_BUFFER_BYTES`** — the 8 MiB default favours deep pipelines. With many mostly-idle connections, set `0` so the kernel autotunes each socket's buffers and bounds kernel memory per connection.
-- **`FYRODB_BUSY_POLL_US`** — set to 50–200 on latency-sensitive workloads. Keeps the event loop spinning for a window instead of sleeping in epoll, trading CPU for lower tail latency.
+- **`REDIS2MONGO_WORKERS`** — defaults to CPU core count. Reduce to leave cores for other processes.
+- **`REDIS2MONGO_SHARDS`** — more shards = less lock contention between threads. Default (workers × 4) is optimal for most workloads.
+- **`REDIS2MONGO_MAX_KEYS`** — set to control memory use. When the limit is reached, writes that grow the keyspace return `-OOM`; reads, DEL, and expiry always work.
+- **`REDIS2MONGO_AUTH`** — set to require `AUTH password` from every client before any commands are accepted.
+- **`REDIS2MONGO_SOCKET_BUFFER_BYTES`** — the 8 MiB default favours deep pipelines. With many mostly-idle connections, set `0` so the kernel autotunes each socket's buffers and bounds kernel memory per connection.
+- **`REDIS2MONGO_BUSY_POLL_US`** — set to 50–200 on latency-sensitive workloads. Keeps the event loop spinning for a window instead of sleeping in epoll, trading CPU for lower tail latency.
 
 ---
 
@@ -64,19 +64,19 @@ The proxy speaks MongoDB OP_MSG and caches `find` results in front of Atlas. Ena
 
 | Variable                    | Default        | Description                                                                 |
 | --------------------------- | -------------- | --------------------------------------------------------------------------- |
-| `FYRODB_PROXY_ENABLED`      | `false`        | Set `true` to enable the proxy                                              |
-| `FYRODB_PROXY_PORT`         | `27017`        | OP_MSG listen port                                                          |
-| `FYRODB_PROXY_BIND`         | `0.0.0.0`      | Proxy bind address                                                          |
-| `FYRODB_PROXY_UPSTREAM_URL` | (none)         | `mongodb://` or `mongodb+srv://` Atlas URI                                  |
-| `FYRODB_PROXY_USERS`        | (from the URI) | Extra client passwords: `alice:secret,bob:pass`                             |
+| `REDIS2MONGO_PROXY_ENABLED`      | `false`        | Set `true` to enable the proxy                                              |
+| `REDIS2MONGO_PROXY_PORT`         | `27017`        | OP_MSG listen port                                                          |
+| `REDIS2MONGO_PROXY_BIND`         | `0.0.0.0`      | Proxy bind address                                                          |
+| `REDIS2MONGO_PROXY_UPSTREAM_URL` | (none)         | `mongodb://` or `mongodb+srv://` Atlas URI                                  |
+| `REDIS2MONGO_PROXY_USERS`        | (from the URI) | Extra client passwords: `alice:secret,bob:pass`                             |
 
 ### Proxy Example
 
 ```bash
 docker run -p 8000:8000 -p 27017:27017 \
-  -e FYRODB_PROXY_UPSTREAM_URL='mongodb+srv://user:password@cluster.example.mongodb.net/' \
-  -e FYRODB_PROXY_PORT=27017 \
-  rana718/fyrodb:latest
+  -e REDIS2MONGO_PROXY_UPSTREAM_URL='mongodb+srv://user:password@cluster.example.mongodb.net/' \
+  -e REDIS2MONGO_PROXY_PORT=27017 \
+  rana718/redis2mongo:latest
 ```
 
 Point the application driver at `mongodb://user:password@127.0.0.1:27017`. Cached finds live until a write to that namespace.

@@ -1,5 +1,5 @@
 use crate::storage::store::Store;
-use crate::storage::value::{FyroDB, HashInner, SmallStr, StoreValue};
+use crate::storage::value::{Redis2Mongo, HashInner, SmallStr, StoreValue};
 
 impl Store {
    /// Single-field HSET run under one lock, per-command added flags;
@@ -13,7 +13,7 @@ impl Store {
          if val.is_expired() {
             let mut h = HashInner::new();
             let flags: Vec<bool> = fields.iter().map(|(f, v)| h.insert_ref(f, v)).collect();
-            val.value = FyroDB::Hash(Box::new(h));
+            val.value = Redis2Mongo::Hash(Box::new(h));
             val.expires_ms = 0;
             return Ok(flags);
          }
@@ -31,7 +31,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: FyroDB::Hash(Box::new(h)),
+                  value: Redis2Mongo::Hash(Box::new(h)),
                   expires_ms: 0,
                },
             );
@@ -67,7 +67,7 @@ impl Store {
          if val.is_expired() {
             let mut h = HashInner::with_capacity(fields.len());
             let added = insert_and_count(&mut h);
-            val.value = FyroDB::Hash(Box::new(h));
+            val.value = Redis2Mongo::Hash(Box::new(h));
             val.expires_ms = 0;
             return Ok(added);
          }
@@ -88,7 +88,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: FyroDB::Hash(Box::new(h)),
+                  value: Redis2Mongo::Hash(Box::new(h)),
                   expires_ms: 0,
                },
             );
@@ -111,7 +111,7 @@ impl Store {
          if val.is_expired() {
             let mut h = HashInner::with_capacity(fields.len());
             let added = insert_and_count(&mut h);
-            val.value = FyroDB::Hash(Box::new(h));
+            val.value = Redis2Mongo::Hash(Box::new(h));
             val.expires_ms = 0;
             return Ok(added);
          }
@@ -132,7 +132,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: FyroDB::Hash(Box::new(h)),
+                  value: Redis2Mongo::Hash(Box::new(h)),
                   expires_ms: 0,
                },
             );
@@ -151,7 +151,7 @@ impl Store {
             let mut h = HashInner::new();
             let flags: smallvec::SmallVec<[bool; 32]> =
                fields.iter().map(|(f, v)| h.insert_bytes(f, v)).collect();
-            val.value = FyroDB::Hash(Box::new(h));
+            val.value = Redis2Mongo::Hash(Box::new(h));
             val.expires_ms = 0;
             return Ok(flags);
          }
@@ -170,7 +170,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: FyroDB::Hash(Box::new(h)),
+                  value: Redis2Mongo::Hash(Box::new(h)),
                   expires_ms: 0,
                },
             );
@@ -194,7 +194,7 @@ impl Store {
          if val.is_expired() {
             let mut h = HashInner::with_capacity(chunks.len());
             let added = insert_and_count(&mut h);
-            val.value = FyroDB::Hash(Box::new(h));
+            val.value = Redis2Mongo::Hash(Box::new(h));
             val.expires_ms = 0;
             return Ok(added);
          }
@@ -215,7 +215,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: FyroDB::Hash(Box::new(h)),
+                  value: Redis2Mongo::Hash(Box::new(h)),
                   expires_ms: 0,
                },
             );
@@ -238,7 +238,7 @@ impl Store {
          if val.is_expired() {
             let mut h = HashInner::with_capacity(fields.len());
             let added = insert_and_count(&mut h);
-            val.value = FyroDB::Hash(Box::new(h));
+            val.value = Redis2Mongo::Hash(Box::new(h));
             val.expires_ms = 0;
             return Ok(added);
          }
@@ -259,7 +259,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: FyroDB::Hash(Box::new(h)),
+                  value: Redis2Mongo::Hash(Box::new(h)),
                   expires_ms: 0,
                },
             );
@@ -273,7 +273,7 @@ impl Store {
          if val.is_expired() {
             let mut h = HashInner::with_capacity(1);
             h.insert_ref(field, value);
-            val.value = FyroDB::Hash(Box::new(h));
+            val.value = Redis2Mongo::Hash(Box::new(h));
             val.expires_ms = 0;
             return Ok(true);
          }
@@ -298,7 +298,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: FyroDB::Hash(Box::new(h)),
+                  value: Redis2Mongo::Hash(Box::new(h)),
                   expires_ms: 0,
                },
             );
@@ -564,7 +564,7 @@ impl Store {
       let result = self.data.update_with(key, |val| {
          if val.is_expired() {
             let v = vec![SmallStr::new(field), SmallStr::from_int(by)];
-            val.value = FyroDB::Hash(Box::new(HashInner::Compact(v)));
+            val.value = Redis2Mongo::Hash(Box::new(HashInner::Compact(v)));
             val.expires_ms = 0;
             return Ok(by);
          }
@@ -603,7 +603,7 @@ impl Store {
             if self.data.insert_if_absent_str(
                key,
                StoreValue {
-                  value: FyroDB::Hash(Box::new(HashInner::Compact(v))),
+                  value: Redis2Mongo::Hash(Box::new(HashInner::Compact(v))),
                   expires_ms: 0,
                },
             ) {
@@ -619,7 +619,7 @@ impl Store {
       let result = self.data.update_with(key, |val| {
          if val.is_expired() {
             let v = vec![SmallStr::new(field), SmallStr::from_float(by)];
-            val.value = FyroDB::Hash(Box::new(HashInner::Compact(v)));
+            val.value = Redis2Mongo::Hash(Box::new(HashInner::Compact(v)));
             val.expires_ms = 0;
             return Ok(by);
          }
@@ -655,7 +655,7 @@ impl Store {
             if self.data.insert_if_absent_str(
                key,
                StoreValue {
-                  value: FyroDB::Hash(Box::new(HashInner::Compact(v))),
+                  value: Redis2Mongo::Hash(Box::new(HashInner::Compact(v))),
                   expires_ms: 0,
                },
             ) {
@@ -692,7 +692,7 @@ mod missing_key_tests {
       self::Store::with_config(1, 100).data.insert_str(
          "exp:h",
          crate::storage::value::StoreValue {
-            value: crate::storage::value::FyroDB::Hash(Box::new(h)),
+            value: crate::storage::value::Redis2Mongo::Hash(Box::new(h)),
             expires_ms: 1,
          },
       );

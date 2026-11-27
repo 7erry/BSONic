@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/7erry/Redis2Mongo/releases"><img src="https://img.shields.io/github/v/release/7erry/Redis2Mongo?color=orange&label=version" alt="Latest Release"></a>
-  <a href="https://hub.docker.com/r/rana718/fyrodb"><img src="https://img.shields.io/docker/pulls/rana718/fyrodb?color=blue&logo=docker" alt="Docker Pulls"></a>
+  <a href="https://hub.docker.com/r/rana718/redis2mongo"><img src="https://img.shields.io/docker/pulls/rana718/redis2mongo?color=blue&logo=docker" alt="Docker Pulls"></a>
   <a href="https://github.com/7erry/Redis2Mongo/actions/workflows/ci.yml"><img src="https://github.com/7erry/Redis2Mongo/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
   <a href="https://github.com/7erry/Redis2Mongo/actions/workflows/verus.yml"><img src="https://github.com/7erry/Redis2Mongo/actions/workflows/verus.yml/badge.svg" alt="Verus Invariants"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg" alt="License"></a>
@@ -73,14 +73,14 @@ The fastest way to get started with Redis2Mongo is using our official Docker ima
 
 ```bash
 # Pull the latest image
-docker pull rana718/fyrodb:latest
+docker pull rana718/redis2mongo:latest
 
 # Run Redis2Mongo mapping Redis port 6379 to Redis2Mongo's internal port 8000
 docker run -d \
-  --name fyrodb \
+  --name redis2mongo \
   -p 6379:8000 \
-  -v fyrodb-data:/data \
-  rana718/fyrodb:latest
+  -v redis2mongo-data:/data \
+  rana718/redis2mongo:latest
 ```
 
 ### Verify with `redis-cli`
@@ -106,21 +106,21 @@ Save the following as `docker-compose.yml`:
 version: "3.8"
 
 services:
-  fyrodb:
-    image: rana718/fyrodb:latest
-    container_name: fyrodb
+  redis2mongo:
+    image: rana718/redis2mongo:latest
+    container_name: redis2mongo
     ports:
       - "6379:8000"
     environment:
-      - FYRODB_WORKERS=4
-      - FYRODB_RDB_PATH=/data/fyrodb.rdb
-      - FYRODB_RDB_INTERVAL=300
+      - REDIS2MONGO_WORKERS=4
+      - REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb
+      - REDIS2MONGO_RDB_INTERVAL=300
     volumes:
-      - fyrodb-data:/data
+      - redis2mongo-data:/data
     restart: unless-stopped
 
 volumes:
-  fyrodb-data:
+  redis2mongo-data:
 ```
 
 Launch with:
@@ -149,7 +149,7 @@ cd Redis2Mongo
 cargo build --release
 
 # 3. Start the server (binds to 0.0.0.0:6379)
-./target/release/fyro_db --port 6379
+./target/release/redis2mongo --port 6379
 ```
 
 ---
@@ -267,7 +267,7 @@ Clients use a MongoDB driver against `--db-port`. Redis2Mongo answers OP_MSG for
 If the Atlas URI contains a user and password, Redis2Mongo requires SCRAM-SHA-256 with those credentials. Passwords are not SASLprep-normalized. A URI without credentials does not require authentication.
 
 ```bash
-fyro_db \
+redis2mongo \
   --db-upstream 'mongodb+srv://user:password@cluster.example.mongodb.net/' \
   --db-port 27017
 ```
@@ -310,16 +310,16 @@ All configuration options can be passed via command-line arguments or environmen
 
 | Environment Variable | CLI Option | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `FYRODB_PORT` | `-p`, `--port` | `8000` | Listening port for client connections |
-| `FYRODB_BIND` | `-b`, `--bind` | `0.0.0.0` | IP address or interface to bind |
-| `FYRODB_UNIX_SOCKET` | `--unix-socket` | *None* | Unix domain socket path for zero-overhead local IPC |
-| `FYRODB_WORKERS` | `-w`, `--workers` | Auto (CPUs) | Number of worker event-loop threads |
-| `FYRODB_AUTH` | `--auth` | *None* | Require authentication password (`AUTH <pwd>`) |
-| `FYRODB_MAX_CLIENTS` | `--max-clients` | `10000` | Maximum simultaneous client connections |
-| `FYRODB_RDB_PATH` | `--rdb-path` | `dump.rdb` | Target destination file for point-in-time snapshots |
-| `FYRODB_RDB_INTERVAL` | `--rdb-interval` | `300` | Seconds between background RDB snapshots (0 = disabled) |
-| `FYRODB_IO_URING` | *N/A* | `false` | Enable Linux `io_uring` batched socket sends |
-| `FYRODB_CLUSTER_ENABLED`| *N/A* | `false` | Enable distributed Redis cluster mode |
+| `REDIS2MONGO_PORT` | `-p`, `--port` | `8000` | Listening port for client connections |
+| `REDIS2MONGO_BIND` | `-b`, `--bind` | `0.0.0.0` | IP address or interface to bind |
+| `REDIS2MONGO_UNIX_SOCKET` | `--unix-socket` | *None* | Unix domain socket path for zero-overhead local IPC |
+| `REDIS2MONGO_WORKERS` | `-w`, `--workers` | Auto (CPUs) | Number of worker event-loop threads |
+| `REDIS2MONGO_AUTH` | `--auth` | *None* | Require authentication password (`AUTH <pwd>`) |
+| `REDIS2MONGO_MAX_CLIENTS` | `--max-clients` | `10000` | Maximum simultaneous client connections |
+| `REDIS2MONGO_RDB_PATH` | `--rdb-path` | `dump.rdb` | Target destination file for point-in-time snapshots |
+| `REDIS2MONGO_RDB_INTERVAL` | `--rdb-interval` | `300` | Seconds between background RDB snapshots (0 = disabled) |
+| `REDIS2MONGO_IO_URING` | *N/A* | `false` | Enable Linux `io_uring` batched socket sends |
+| `REDIS2MONGO_CLUSTER_ENABLED`| *N/A* | `false` | Enable distributed Redis cluster mode |
 
 ---
 

@@ -66,7 +66,7 @@ Client → TCP (SO_REUSEPORT) → Worker Thread (epoll)
 
 ### Memory layout
 
-The current 64-bit build has a 24-byte CompactKey, 24-byte SmallStr, 24-byte FyroDB enum, 32-byte StoreValue and a **64-byte, cache-line-aligned `Entry<StoreValue>`** (`#[repr(C, align(64))]`). Compile-time and regression assertions cover these layouts. Payload allocations are additional memory.
+The current 64-bit build has a 24-byte CompactKey, 24-byte SmallStr, 24-byte Redis2Mongo enum, 32-byte StoreValue and a **64-byte, cache-line-aligned `Entry<StoreValue>`** (`#[repr(C, align(64))]`). Compile-time and regression assertions cover these layouts. Payload allocations are additional memory.
 
 CompactKey stores up to twenty-three bytes inline and has a special inline representation for eligible twenty-four-byte keys; the key fills the space the entry's 64-byte alignment would otherwise leave as padding. SmallStr stores up to twenty-three value bytes inline. Longer strings allocate payload storage. Empty shards begin with 8,192 slots and grow as needed.
 

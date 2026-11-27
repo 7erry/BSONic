@@ -1,18 +1,18 @@
 use customhash::{CompactKey, CustomMap};
-use fyro_db::cluster::hash_slot;
-use fyro_db::storage::bitmap::count_ones_fast;
-use fyro_db::storage::blocking::{BlockRegistry, Waiter, Wake};
-use fyro_db::storage::store::Store;
-use fyro_db::storage::stream::StreamId;
-use fyro_db::storage::value::QuickList;
-use fyro_db::storage::value::{SmallStr, StoreValue};
-use fyro_db::utils::resp::format_bulk_header;
-use fyro_dbcache::DbCacheManager;
+use redis2mongo::cluster::hash_slot;
+use redis2mongo::storage::bitmap::count_ones_fast;
+use redis2mongo::storage::blocking::{BlockRegistry, Waiter, Wake};
+use redis2mongo::storage::store::Store;
+use redis2mongo::storage::stream::StreamId;
+use redis2mongo::storage::value::QuickList;
+use redis2mongo::storage::value::{SmallStr, StoreValue};
+use redis2mongo::utils::resp::format_bulk_header;
+use redis2mongo_dbcache::DbCacheManager;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
 use std::thread;
 
-/// Formal safety invariant tests for FyroDB memory layout, RESP framing,
+/// Formal safety invariant tests for Redis2Mongo memory layout, RESP framing,
 /// AVX2 streaming store boundaries, and EBR epoch reader isolation.
 
 #[test]

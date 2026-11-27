@@ -46,40 +46,40 @@ impl ClusterConfig {
          auth_token: None,
          replication_log_capacity: 100_000,
          is_replica: false,
-         nodes_config_file: "fyrodb-nodes.conf".to_string(),
+         nodes_config_file: "redis2mongo-nodes.conf".to_string(),
       }
    }
 
    pub fn from_env() -> Result<Self, ClusterConfigError> {
-      let enabled = std::env::var("FYRODB_CLUSTER_ENABLED")
+      let enabled = std::env::var("REDIS2MONGO_CLUSTER_ENABLED")
          .ok()
          .is_some_and(|value| matches!(value.to_ascii_lowercase().as_str(), "1" | "true" | "yes"));
       if !enabled {
          return Ok(Self::disabled());
       }
 
-      let local_id = std::env::var("FYRODB_NODE_ID").unwrap_or_else(|_| default_node_id());
-      let bind = std::env::var("FYRODB_BIND").unwrap_or_else(|_| "127.0.0.1".into());
-      let client_port = env_port("FYRODB_PORT", 8000)?;
-      let cluster_port = env_port("FYRODB_CLUSTER_PORT", 18000)?;
+      let local_id = std::env::var("REDIS2MONGO_NODE_ID").unwrap_or_else(|_| default_node_id());
+      let bind = std::env::var("REDIS2MONGO_BIND").unwrap_or_else(|_| "127.0.0.1".into());
+      let client_port = env_port("REDIS2MONGO_PORT", 8000)?;
+      let cluster_port = env_port("REDIS2MONGO_CLUSTER_PORT", 18000)?;
       let listen_address = format!("{bind}:{cluster_port}");
-      let advertised = std::env::var("FYRODB_ADVERTISE_ADDR").unwrap_or(bind);
-      let heartbeat_interval = env_duration("FYRODB_CLUSTER_HEARTBEAT_MS", 2000)?;
-      let suspect_timeout = env_duration("FYRODB_CLUSTER_SUSPECT_MS", 6000)?;
-      let peer_queue_capacity = env_usize("FYRODB_CLUSTER_QUEUE_CAPACITY", 1024)?.max(1);
-      let failure_quorum = env_usize("FYRODB_CLUSTER_FAILURE_QUORUM", 2)?.max(1);
-      let max_inbound_peers = env_usize("FYRODB_CLUSTER_MAX_INBOUND", 1024)?.max(1);
-      let auth_token = std::env::var("FYRODB_CLUSTER_AUTH")
+      let advertised = std::env::var("REDIS2MONGO_ADVERTISE_ADDR").unwrap_or(bind);
+      let heartbeat_interval = env_duration("REDIS2MONGO_CLUSTER_HEARTBEAT_MS", 2000)?;
+      let suspect_timeout = env_duration("REDIS2MONGO_CLUSTER_SUSPECT_MS", 6000)?;
+      let peer_queue_capacity = env_usize("REDIS2MONGO_CLUSTER_QUEUE_CAPACITY", 1024)?.max(1);
+      let failure_quorum = env_usize("REDIS2MONGO_CLUSTER_FAILURE_QUORUM", 2)?.max(1);
+      let max_inbound_peers = env_usize("REDIS2MONGO_CLUSTER_MAX_INBOUND", 1024)?.max(1);
+      let auth_token = std::env::var("REDIS2MONGO_CLUSTER_AUTH")
          .ok()
          .filter(|v| !v.is_empty());
-      let replication_log_capacity = env_usize("FYRODB_REPLICATION_LOG_CAPACITY", 100_000)?.max(1);
+      let replication_log_capacity = env_usize("REDIS2MONGO_REPLICATION_LOG_CAPACITY", 100_000)?.max(1);
       if suspect_timeout <= heartbeat_interval {
          return Err(ClusterConfigError(
-            "FYRODB_CLUSTER_SUSPECT_MS must exceed FYRODB_CLUSTER_HEARTBEAT_MS".into(),
+            "REDIS2MONGO_CLUSTER_SUSPECT_MS must exceed REDIS2MONGO_CLUSTER_HEARTBEAT_MS".into(),
          ));
       }
-      let nodes_config_file = std::env::var("FYRODB_CLUSTER_CONFIG_FILE")
-         .unwrap_or_else(|_| "fyrodb-nodes.conf".to_string());
+      let nodes_config_file = std::env::var("REDIS2MONGO_CLUSTER_CONFIG_FILE")
+         .unwrap_or_else(|_| "redis2mongo-nodes.conf".to_string());
 
       // Without nodes.conf, start unconfigured; wire via CLUSTER MEET /
       // ADDSLOTS.
@@ -330,7 +330,7 @@ mod tests {
          ],
       );
       let path =
-         std::env::temp_dir().join(format!("fyrodb-test-nodes-{}.conf", std::process::id()));
+         std::env::temp_dir().join(format!("redis2mongo-test-nodes-{}.conf", std::process::id()));
       let path = path.to_str().unwrap();
       save_nodes_conf(path, &topology, "node-a").unwrap();
       let loaded = load_nodes_conf(path, "node-a").unwrap();

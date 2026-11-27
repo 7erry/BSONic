@@ -6,7 +6,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests" / "e2e" / "python"))
 from client import Client
 
-port = int(os.environ.get("FYRODB_PORT", "8000"))
+port = int(os.environ.get("REDIS2MONGO_PORT", "8000"))
 
 try:
     with Client(port=port, timeout=5) as r:

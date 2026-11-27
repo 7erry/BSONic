@@ -6,7 +6,7 @@ use super::*;
    not(any(feature = "jemalloc", feature = "system"))
 ))]
 fn allocator_keeps_user_page_candidate_policy() {
-   const CHILD: &str = "FYRODB_ALLOCATOR_POLICY_TEST_CHILD";
+   const CHILD: &str = "REDIS2MONGO_ALLOCATOR_POLICY_TEST_CHILD";
    if std::env::var_os(CHILD).is_some() {
       unsafe extern "C" {
          fn mi_version() -> i32;

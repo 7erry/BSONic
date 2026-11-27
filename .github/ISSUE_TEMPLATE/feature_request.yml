@@ -1,12 +1,12 @@
 name: 💡 Feature / Command Request
-description: Propose a new Redis command, protocol extension, or capability for FyroDB
+description: Propose a new Redis command, protocol extension, or capability for Redis2Mongo
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping improve FyroDB! Please describe the command or feature you would like to see.
+        Thanks for helping improve Redis2Mongo! Please describe the command or feature you would like to see.
 
   - type: textarea
     id: problem

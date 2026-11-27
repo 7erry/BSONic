@@ -1,7 +1,7 @@
 mod common;
 use common::*;
 
-fn json_set(s: &fyro_db::storage::store::Store, key: &str, path: &str, val: &str) {
+fn json_set(s: &redis2mongo::storage::store::Store, key: &str, path: &str, val: &str) {
    s.json_set(key, path, val, false, false).unwrap();
 }
 

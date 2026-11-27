@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# FyroDB 10M & 20M+ QPS High-Performance Benchmark Runner
+# Redis2Mongo 10M & 20M+ QPS High-Performance Benchmark Runner
 # ==============================================================================
 set -euo pipefail
 
@@ -8,7 +8,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${1:-all}"
 
 echo "=========================================================================="
-echo "          🚀 FYRODB EXTREME THROUGHPUT BENCHMARK (10M / 20M+ QPS)        "
+echo "          🚀 REDIS2MONGO EXTREME THROUGHPUT BENCHMARK (10M / 20M+ QPS)        "
 echo "=========================================================================="
 
 case "$TARGET" in

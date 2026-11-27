@@ -8,7 +8,7 @@ order: 24
 
 Released: October 2026
 
-v0.3.0 is a broad performance and stability release spanning all three layers of FyroDB: the DB cache proxy, the KV storage engine, and the cluster subsystem. The headline changes are a complete rewrite of the proxy's connection model from thread-per-connection to a mio event loop (matching the KV engine's architecture), a wave of zero-allocation improvements across KV hot paths, and accelerated cluster hash slotting contributed by the community.
+v0.3.0 is a broad performance and stability release spanning all three layers of Redis2Mongo: the DB cache proxy, the KV storage engine, and the cluster subsystem. The headline changes are a complete rewrite of the proxy's connection model from thread-per-connection to a mio event loop (matching the KV engine's architecture), a wave of zero-allocation improvements across KV hot paths, and accelerated cluster hash slotting contributed by the community.
 
 ---
 
@@ -24,7 +24,7 @@ The proxy previously spawned one OS thread per client connection. v0.3.0 replace
 - **`BlockingPool`**: Upstream connections (auth, cache misses) are handled by a bounded blocking thread pool separate from the mio threads. Cache-hit traffic — the dominant path — never enters the pool.
 - **`SO_REUSEPORT` per worker**: The kernel distributes incoming connections across all proxy worker threads with no userspace accept queue lock.
 - **`ProxyConn` state machine**: Each connection moves through `Startup → Active → Dead` (or `Offloaded` for upstream work), with boxed `ActiveState` holding all inline cache-hit logic.
-- **`FYRODB_PROXY_WORKERS`** env var controls the number of mio proxy threads (default: `num_cpus / 2`, minimum 1).
+- **`REDIS2MONGO_PROXY_WORKERS`** env var controls the number of mio proxy threads (default: `num_cpus / 2`, minimum 1).
 
 ### flush_out_batched: Coalesced Sync Flushing
 
@@ -78,16 +78,16 @@ Contributed by [@ananddub](https://github.com/ananddub):
 Update your `docker-compose.yml`:
 
 ```yaml
-image: rana718/fyrodb:0.3.0
+image: rana718/redis2mongo:0.3.0
 # or
-image: rana718/fyrodb:latest
+image: rana718/redis2mongo:latest
 ```
 
 New proxy env var in v0.3.0:
 
 | Variable | Default | Description |
 |---|---|---|
-| `FYRODB_PROXY_WORKERS` | `0` (num_cpus/2) | Number of mio event loop threads for the proxy |
+| `REDIS2MONGO_PROXY_WORKERS` | `0` (num_cpus/2) | Number of mio event loop threads for the proxy |
 
 No breaking changes. All existing env vars, commands, and client connections continue to work unchanged.
 

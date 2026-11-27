@@ -1,6 +1,6 @@
 mod common;
 use common::*;
-use fyro_db::storage::geo::{GeoCenter, GeoSearchQuery, GeoShape, GeoUnit};
+use redis2mongo::storage::geo::{GeoCenter, GeoSearchQuery, GeoShape, GeoUnit};
 
 #[test]
 fn geoadd_creates_key() {

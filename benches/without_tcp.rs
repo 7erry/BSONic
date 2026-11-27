@@ -1,11 +1,11 @@
 #![allow(clippy::needless_range_loop)]
 
-use fyro_db::commands::ft::{execute_ft, search_dispatch};
-use fyro_db::pubsub::{PubSub, SubSlot, WorkerNotifier};
-use fyro_db::storage::geo::GeoUnit;
-use fyro_db::storage::store::Store;
-use fyro_db::storage::value::expiry_from_secs;
-use fyro_db::storage::zset::ZAddOptions;
+use redis2mongo::commands::ft::{execute_ft, search_dispatch};
+use redis2mongo::pubsub::{PubSub, SubSlot, WorkerNotifier};
+use redis2mongo::storage::geo::GeoUnit;
+use redis2mongo::storage::store::Store;
+use redis2mongo::storage::value::expiry_from_secs;
+use redis2mongo::storage::zset::ZAddOptions;
 use rust_zmalloc::Zmalloc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -140,7 +140,7 @@ fn fill_batch_keys<const N: usize>(keys: &mut [FastKey; N], base_num: usize, b: 
 
 #[inline(always)]
 fn exec_insert_batch<const N: usize>(
-   store: &fyro_db::storage::store::Store,
+   store: &redis2mongo::storage::store::Store,
    keys: &[FastKey; N],
    hashes: &[u64; N],
    tables: &[*const (); N],
@@ -227,7 +227,7 @@ fn exec_insert_batch<const N: usize>(
 
 #[inline(always)]
 fn exec_pipelined_set<const N: usize>(
-   store: &fyro_db::storage::store::Store,
+   store: &redis2mongo::storage::store::Store,
    keys: &[FastKey; N],
    hashes: &[u64; N],
    entries: &[*const (); N],
@@ -361,7 +361,7 @@ fn main() {
 
    let workers = cli_workers
       .or_else(|| {
-         std::env::var("FYRODB_WORKERS")
+         std::env::var("REDIS2MONGO_WORKERS")
             .ok()
             .and_then(|v| v.parse::<usize>().ok())
       })
@@ -370,9 +370,9 @@ fn main() {
    let shards = (workers * 4).max(128).next_power_of_two();
    let store = Arc::new(Store::with_config_workers(shards, usize::MAX, workers));
    let pubsub = Arc::new(PubSub::new());
-   let affinity = fyro_db::utils::affinity::from_env(workers);
+   let affinity = redis2mongo::utils::affinity::from_env(workers);
    let search_cores = affinity.search.clone().or_else(|| affinity.workers.clone());
-   fyro_db::search::configure_pool(Some(workers), search_cores);
+   redis2mongo::search::configure_pool(Some(workers), search_cores);
 
    let mut results: Vec<BenchResult> = Vec::new();
 
@@ -1294,8 +1294,8 @@ fn run_vector(store: &Arc<Store>, workers: usize, results: &mut Vec<BenchResult>
       chunk.copy_from_slice(&f.to_le_bytes());
    }
 
-   let load_threads = std::env::var("FYRODB_SEARCH_THREADS")
-      .or_else(|_| std::env::var("FYRODB_WORKERS"))
+   let load_threads = std::env::var("REDIS2MONGO_SEARCH_THREADS")
+      .or_else(|_| std::env::var("REDIS2MONGO_WORKERS"))
       .ok()
       .and_then(|v| v.parse::<usize>().ok())
       .unwrap_or(workers)

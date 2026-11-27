@@ -1,11 +1,11 @@
 //! Cluster hot-path benchmarks (mutation log, routing, frame codec, slot scans).
 //! Run with: cargo bench --bench cluster_perf
 
-use fyro_db::cluster::{
+use redis2mongo::cluster::{
    Frame, FrameCodec, MessageType, MutationKind, MutationLog, MutationRecord, Slot, hash_slot,
    routing_scope,
 };
-use fyro_db::storage::store::Store;
+use redis2mongo::storage::store::Store;
 use std::hint::black_box;
 use std::io::Cursor;
 use std::time::{Duration, Instant};
@@ -162,7 +162,7 @@ fn bench_slot_scan() {
 
 fn main() {
    println!("============================================================");
-   println!("           FyroDB Cluster Micro-Benchmarks                  ");
+   println!("           Redis2Mongo Cluster Micro-Benchmarks                  ");
    println!("============================================================");
    println!("── Summary ─────────────────────────────────────────────────────");
    println!("  Benchmark                               Elapsed       Throughput");

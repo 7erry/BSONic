@@ -48,16 +48,16 @@ pub fn tokens(text: &str) -> impl Iterator<Item = String> + '_ {
 
 // Configures vector search pool threads and core pinning respecting worker/CPU limits.
 pub fn configure_pool(workers: Option<usize>, cores: Option<Vec<usize>>) {
-   let env_threads = std::env::var("FYRODB_SEARCH_THREADS")
-      .or_else(|_| std::env::var("FYRODB_WORKERS"))
+   let env_threads = std::env::var("REDIS2MONGO_SEARCH_THREADS")
+      .or_else(|_| std::env::var("REDIS2MONGO_WORKERS"))
       .ok()
       .and_then(|v| v.parse::<usize>().ok())
       .filter(|&t| t > 0)
       .or(workers);
 
    let cores = cores.or_else(|| {
-      std::env::var("FYRODB_SEARCH_CORES")
-         .or_else(|_| std::env::var("FYRODB_WORKER_CORES"))
+      std::env::var("REDIS2MONGO_SEARCH_CORES")
+         .or_else(|_| std::env::var("REDIS2MONGO_WORKER_CORES"))
          .ok()
          .map(|v| crate::utils::affinity::parse_cpu_list(&v))
          .filter(|v| !v.is_empty())

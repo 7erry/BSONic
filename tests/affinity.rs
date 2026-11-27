@@ -38,18 +38,18 @@ fn automatic_affinity_pins_each_worker_within_a_restricted_cpu_set() {
    let directory =
       std::env::temp_dir().join(format!("fyro-affinity-{}-{port}", std::process::id()));
    std::fs::create_dir_all(&directory).unwrap();
-   let mut command = Command::new(env!("CARGO_BIN_EXE_fyro_db"));
-   for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("FYRODB_")) {
+   let mut command = Command::new(env!("CARGO_BIN_EXE_redis2mongo"));
+   for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("REDIS2MONGO_")) {
       command.env_remove(name);
    }
    command
-      .env("FYRODB_BIND", "127.0.0.1")
-      .env("FYRODB_PORT", port.to_string())
-      .env("FYRODB_WORKERS", "2")
-      .env("FYRODB_AFFINITY", "auto")
-      .env("FYRODB_MAX_KEYS", "0")
-      .env("FYRODB_RDB_INTERVAL", "0")
-      .env("FYRODB_RDB_PATH", directory.join("snapshot.rdb"))
+      .env("REDIS2MONGO_BIND", "127.0.0.1")
+      .env("REDIS2MONGO_PORT", port.to_string())
+      .env("REDIS2MONGO_WORKERS", "2")
+      .env("REDIS2MONGO_AFFINITY", "auto")
+      .env("REDIS2MONGO_MAX_KEYS", "0")
+      .env("REDIS2MONGO_RDB_INTERVAL", "0")
+      .env("REDIS2MONGO_RDB_PATH", directory.join("snapshot.rdb"))
       .stdout(std::fs::File::create(directory.join("stdout.log")).unwrap())
       .stderr(Stdio::null());
    unsafe {
@@ -96,7 +96,7 @@ fn automatic_affinity_pins_each_worker_within_a_restricted_cpu_set() {
          let Ok(name) = std::fs::read_to_string(path.join("comm")) else {
             continue;
          };
-         if name.trim() != "fyrodb-worker" {
+         if name.trim() != "redis2mongo-worker" {
             continue;
          }
          let status = std::fs::read_to_string(path.join("status")).unwrap();

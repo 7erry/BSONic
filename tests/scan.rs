@@ -74,32 +74,32 @@ fn test_hscan_sscan_zscan_framing() {
    let mut out = Vec::new();
 
    // Empty key scans must produce cursor "0" and empty array "*2\r\n$1\r\n0\r\n*0\r\n"
-   fyro_db::commands::execute(&["HSCAN", "empty_hash", "0"], &s, &mut out);
+   redis2mongo::commands::execute(&["HSCAN", "empty_hash", "0"], &s, &mut out);
    assert_eq!(out, b"*2\r\n$1\r\n0\r\n*0\r\n");
 
    out.clear();
-   fyro_db::commands::execute(&["SSCAN", "empty_set", "0"], &s, &mut out);
+   redis2mongo::commands::execute(&["SSCAN", "empty_set", "0"], &s, &mut out);
    assert_eq!(out, b"*2\r\n$1\r\n0\r\n*0\r\n");
 
    out.clear();
-   fyro_db::commands::execute(&["ZSCAN", "empty_zset", "0"], &s, &mut out);
+   redis2mongo::commands::execute(&["ZSCAN", "empty_zset", "0"], &s, &mut out);
    assert_eq!(out, b"*2\r\n$1\r\n0\r\n*0\r\n");
 
    // Populated data
    s.hset("h1", &[("f1", "v1"), ("f2", "v2")]).unwrap();
    out.clear();
-   fyro_db::commands::execute(&["HSCAN", "h1", "0"], &s, &mut out);
+   redis2mongo::commands::execute(&["HSCAN", "h1", "0"], &s, &mut out);
    assert!(out.starts_with(b"*2\r\n$1\r\n0\r\n*4\r\n"));
 
    s.sadd("s1", &["item1", "item2"]).unwrap();
    out.clear();
-   fyro_db::commands::execute(&["SSCAN", "s1", "0"], &s, &mut out);
+   redis2mongo::commands::execute(&["SSCAN", "s1", "0"], &s, &mut out);
    assert!(out.starts_with(b"*2\r\n$1\r\n0\r\n*2\r\n"));
 
    out.clear();
-   fyro_db::commands::execute(&["ZADD", "z1", "10", "m1", "20", "m2"], &s, &mut out);
+   redis2mongo::commands::execute(&["ZADD", "z1", "10", "m1", "20", "m2"], &s, &mut out);
    out.clear();
-   fyro_db::commands::execute(&["ZSCAN", "z1", "0"], &s, &mut out);
+   redis2mongo::commands::execute(&["ZSCAN", "z1", "0"], &s, &mut out);
    assert!(out.starts_with(b"*2\r\n$1\r\n0\r\n*4\r\n"));
 }
 
@@ -114,7 +114,7 @@ fn test_hscan_sscan_zscan_match_pattern() {
       &[("name", "Alice"), ("age", "30"), ("nickname", "Ali")],
    )
    .unwrap();
-   fyro_db::commands::execute(&["HSCAN", "user:profile", "0", "MATCH", "n*"], &s, &mut out);
+   redis2mongo::commands::execute(&["HSCAN", "user:profile", "0", "MATCH", "n*"], &s, &mut out);
    let resp = String::from_utf8_lossy(&out);
    assert!(resp.contains("name"));
    assert!(resp.contains("nickname"));
@@ -124,7 +124,7 @@ fn test_hscan_sscan_zscan_match_pattern() {
    out.clear();
    s.sadd("tags", &["rust", "ruby", "python", "golang"])
       .unwrap();
-   fyro_db::commands::execute(&["SSCAN", "tags", "0", "MATCH", "r*"], &s, &mut out);
+   redis2mongo::commands::execute(&["SSCAN", "tags", "0", "MATCH", "r*"], &s, &mut out);
    let resp = String::from_utf8_lossy(&out);
    assert!(resp.contains("rust"));
    assert!(resp.contains("ruby"));
@@ -133,7 +133,7 @@ fn test_hscan_sscan_zscan_match_pattern() {
 
    // ZSCAN with MATCH
    out.clear();
-   fyro_db::commands::execute(
+   redis2mongo::commands::execute(
       &[
          "ZADD",
          "leaderboard",
@@ -148,7 +148,7 @@ fn test_hscan_sscan_zscan_match_pattern() {
       &mut out,
    );
    out.clear();
-   fyro_db::commands::execute(
+   redis2mongo::commands::execute(
       &["ZSCAN", "leaderboard", "0", "MATCH", "team_*"],
       &s,
       &mut out,

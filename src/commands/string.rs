@@ -69,7 +69,7 @@ pub fn set(parts: &[&str], store: &Store, out: &mut Vec<u8>) {
             return (false, None);
          }
 
-         current.value = crate::storage::value::FyroDB::String(SmallStr::new(value));
+         current.value = crate::storage::value::Redis2Mongo::String(SmallStr::new(value));
          current.expires_ms = expires_ms;
          (true, old_val)
       });
@@ -94,7 +94,7 @@ pub fn set(parts: &[&str], store: &Store, out: &mut Vec<u8>) {
             store.data.insert_str(
                key,
                StoreValue {
-                  value: crate::storage::value::FyroDB::String(SmallStr::new(value)),
+                  value: crate::storage::value::Redis2Mongo::String(SmallStr::new(value)),
                   expires_ms,
                },
             );
@@ -142,7 +142,7 @@ fn set_with_expiry(
       return resp::write_err(out, err_msg);
    };
    let sv = StoreValue {
-      value: crate::storage::value::FyroDB::String(SmallStr::new(value)),
+      value: crate::storage::value::Redis2Mongo::String(SmallStr::new(value)),
       expires_ms,
    };
    match store.try_set_value(key, sv) {
@@ -262,7 +262,7 @@ pub fn msetnx(parts: &[&str], store: &Store, out: &mut Vec<u8>) {
 
          for (i, &[key, val]) in pairs.iter().enumerate() {
             let store_val = StoreValue {
-               value: crate::storage::value::FyroDB::String(crate::storage::value::SmallStr::new(
+               value: crate::storage::value::Redis2Mongo::String(crate::storage::value::SmallStr::new(
                   val,
                )),
                expires_ms: 0,

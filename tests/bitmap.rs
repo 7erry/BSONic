@@ -1,6 +1,6 @@
 mod common;
 use common::*;
-use fyro_db::storage::bitmap::BitOp;
+use redis2mongo::storage::bitmap::BitOp;
 
 #[test]
 fn setbit_creates_key() {

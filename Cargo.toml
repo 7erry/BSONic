@@ -1,5 +1,5 @@
 [package]
-name = "fyro_db"
+name = "redis2mongo"
 version = "0.6.0"
 edition = "2024"
 license = "Apache-2.0"
@@ -11,7 +11,7 @@ members = [
     "crates/customhash",
     "crates/rust-zmalloc",
     "crates/fyro-vector",
-    "crates/fyro-dbcache",
+    "crates/redis2mongo-dbcache",
 ]
 default-members = ["."]
 
@@ -35,7 +35,7 @@ overflow-checks = false
 [dependencies]
 customhash = { path = "crates/customhash" }
 fyro-vector = { path = "crates/fyro-vector" }
-fyro-dbcache = { path = "crates/fyro-dbcache" }
+redis2mongo-dbcache = { path = "crates/redis2mongo-dbcache" }
 rust-zmalloc = { path = "crates/rust-zmalloc" }
 
 libc = "0.2"
@@ -69,7 +69,7 @@ name = "verus_safety_invariants"
 path = "tests/verus_safety_invariants.rs"
 
 [[bin]]
-name = "fyro_db"
+name = "redis2mongo"
 path = "src/main.rs"
 
 [features]

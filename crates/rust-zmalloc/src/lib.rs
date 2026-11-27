@@ -209,7 +209,7 @@ pub fn configure_allocator() {
          }
       };
       // 3,000ms decay avoids page-fault storms while returning memory on idle.
-      let purge_delay_ms = std::env::var("FYRODB_MALLOC_PURGE_DELAY_MS")
+      let purge_delay_ms = std::env::var("REDIS2MONGO_MALLOC_PURGE_DELAY_MS")
          .ok()
          .and_then(|v| v.parse::<i64>().ok())
          .filter(|&v| v >= 0)
@@ -220,7 +220,7 @@ pub fn configure_allocator() {
       // passes 1 GiB, long before the kernel's default vm.max_map_count
       // (65,530 mappings, ~4 GiB of pages) is reached; a non-zero value here
       // reserves arenas from the start instead.
-      let arena_reserve_kib = std::env::var("FYRODB_MALLOC_ARENA_RESERVE_MB")
+      let arena_reserve_kib = std::env::var("REDIS2MONGO_MALLOC_ARENA_RESERVE_MB")
          .ok()
          .and_then(|v| v.parse::<i64>().ok())
          .filter(|&mb| mb >= 0)
@@ -268,7 +268,7 @@ pub fn maybe_reserve_arenas() {
          return;
       }
       let threshold = *ARENA_SWITCH.get_or_init(|| {
-         std::env::var("FYRODB_MALLOC_ARENA_SWITCH_MB")
+         std::env::var("REDIS2MONGO_MALLOC_ARENA_SWITCH_MB")
             .ok()
             .and_then(|v| v.parse::<usize>().ok())
             .map_or(ARENA_SWITCH_DEFAULT, |mb| mb.saturating_mul(1 << 20))

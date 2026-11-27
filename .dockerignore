@@ -8,5 +8,5 @@ ARCHITECTURE.md
 .github/
 scripts/
 tests/
-./fyrodb.rdb.rdb
+./redis2mongo.rdb.rdb
 temp/

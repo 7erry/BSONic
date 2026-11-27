@@ -11,11 +11,11 @@ fn write_record<W: Write>(w: &mut W, key: &str, val: &StoreValue) -> io::Result<
       w.write_all(key.as_bytes())
    };
    match &val.value {
-      FyroDB::String(s) => {
+      Redis2Mongo::String(s) => {
          write_head(w, TYPE_STRING)?;
          write_bytes(w, s.as_bytes())
       }
-      FyroDB::Hash(h) => {
+      Redis2Mongo::Hash(h) => {
          write_head(w, TYPE_HASH)?;
          write_u32(w, h.len() as u32)?;
          for (f, v) in h.iter() {
@@ -24,7 +24,7 @@ fn write_record<W: Write>(w: &mut W, key: &str, val: &StoreValue) -> io::Result<
          }
          Ok(())
       }
-      FyroDB::List(l) => {
+      Redis2Mongo::List(l) => {
          write_head(w, TYPE_LIST)?;
          write_u32(w, l.len() as u32)?;
          for item in l.iter() {
@@ -32,7 +32,7 @@ fn write_record<W: Write>(w: &mut W, key: &str, val: &StoreValue) -> io::Result<
          }
          Ok(())
       }
-      FyroDB::Set(s) => {
+      Redis2Mongo::Set(s) => {
          write_head(w, TYPE_SET)?;
          write_u32(w, s.len() as u32)?;
          let mut int_buf = [0u8; 20];
@@ -47,7 +47,7 @@ fn write_record<W: Write>(w: &mut W, key: &str, val: &StoreValue) -> io::Result<
          }
          Ok(())
       }
-      FyroDB::ZSet(z) => {
+      Redis2Mongo::ZSet(z) => {
          write_head(w, TYPE_ZSET)?;
          write_u32(w, z.len() as u32)?;
          for entry in z.iter() {
@@ -56,11 +56,11 @@ fn write_record<W: Write>(w: &mut W, key: &str, val: &StoreValue) -> io::Result<
          }
          Ok(())
       }
-      FyroDB::Json(j) => {
+      Redis2Mongo::Json(j) => {
          write_head(w, TYPE_JSON)?;
          write_bytes(w, j.as_bytes())
       }
-      FyroDB::Stream(s) => {
+      Redis2Mongo::Stream(s) => {
          write_head(w, TYPE_STREAM2)?;
          write_stream(w, s)
       }
@@ -160,17 +160,17 @@ pub fn encode_single_value(value: &StoreValue) -> io::Result<Vec<u8>> {
    // Exact capacity for the common single-buffer payloads; other types grow
    // as before. This runs once per replicated write.
    let mut out = match &value.value {
-      FyroDB::String(s) => Vec::with_capacity(13 + s.as_bytes().len()),
-      FyroDB::Json(json) => Vec::with_capacity(13 + json.len()),
+      Redis2Mongo::String(s) => Vec::with_capacity(13 + s.as_bytes().len()),
+      Redis2Mongo::Json(json) => Vec::with_capacity(13 + json.len()),
       _ => Vec::new(),
    };
    write_u64(&mut out, value.expires_ms)?;
    match &value.value {
-      FyroDB::String(s) => {
+      Redis2Mongo::String(s) => {
          write_u8(&mut out, TYPE_STRING)?;
          write_bytes(&mut out, s.as_bytes())?;
       }
-      FyroDB::Hash(h) => {
+      Redis2Mongo::Hash(h) => {
          write_u8(&mut out, TYPE_HASH)?;
          write_u32(&mut out, h.len() as u32)?;
          for (field, val) in h.iter() {
@@ -178,21 +178,21 @@ pub fn encode_single_value(value: &StoreValue) -> io::Result<Vec<u8>> {
             write_bytes(&mut out, val.as_bytes())?;
          }
       }
-      FyroDB::List(l) => {
+      Redis2Mongo::List(l) => {
          write_u8(&mut out, TYPE_LIST)?;
          write_u32(&mut out, l.len() as u32)?;
          for item in l.iter() {
             write_bytes(&mut out, item.as_bytes())?;
          }
       }
-      FyroDB::Set(s) => {
+      Redis2Mongo::Set(s) => {
          write_u8(&mut out, TYPE_SET)?;
          write_u32(&mut out, s.len() as u32)?;
          for member in s.iter() {
             write_bytes(&mut out, member.to_string().as_bytes())?;
          }
       }
-      FyroDB::ZSet(z) => {
+      Redis2Mongo::ZSet(z) => {
          write_u8(&mut out, TYPE_ZSET)?;
          write_u32(&mut out, z.len() as u32)?;
          for entry in z.iter() {
@@ -200,11 +200,11 @@ pub fn encode_single_value(value: &StoreValue) -> io::Result<Vec<u8>> {
             write_u64(&mut out, entry.score.to_bits())?;
          }
       }
-      FyroDB::Json(json) => {
+      Redis2Mongo::Json(json) => {
          write_u8(&mut out, TYPE_JSON)?;
          write_bytes(&mut out, json.as_bytes())?;
       }
-      FyroDB::Stream(stream) => {
+      Redis2Mongo::Stream(stream) => {
          write_u8(&mut out, TYPE_STREAM2)?;
          write_stream(&mut out, stream)?;
       }

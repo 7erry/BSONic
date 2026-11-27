@@ -1,6 +1,6 @@
 use crate::storage::{
    store::Store,
-   value::{FyroDB, HashInner, ListInner, SetInner, SmallStr, StoreValue, now_ms},
+   value::{Redis2Mongo, HashInner, ListInner, SetInner, SmallStr, StoreValue, now_ms},
 };
 use foldhash::{HashMap, HashMapExt};
 use std::fs::{self, File};
@@ -29,7 +29,7 @@ mod cluster_metadata_tests {
 
    #[test]
    fn cluster_metadata_round_trip_is_strict() {
-      let path = std::env::temp_dir().join(format!("fyrodb-cluster-meta-{}", std::process::id()));
+      let path = std::env::temp_dir().join(format!("redis2mongo-cluster-meta-{}", std::process::id()));
 
       let path = path.to_str().unwrap();
       save_cluster_metadata(path, "node-a", 42).unwrap();

@@ -1,6 +1,6 @@
 package main
 
-// pgcache.go — PostgreSQL wire-protocol benchmark for the fyro-dbcache proxy.
+// pgcache.go — PostgreSQL wire-protocol benchmark for the redis2mongo-dbcache proxy.
 //
 // Benchmarks two patterns against a running proxy (-pgport flag):
 //   1. Simple query  — Q message, one query per round-trip

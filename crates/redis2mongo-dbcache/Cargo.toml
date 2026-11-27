@@ -1,12 +1,12 @@
 [package]
-name = "fyro-dbcache"
+name = "redis2mongo-dbcache"
 version = "0.6.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "FyroDB MongoDB wire-protocol cache proxy"
+description = "Redis2Mongo MongoDB wire-protocol cache proxy"
 
 [lib]
-name = "fyro_dbcache"
+name = "redis2mongo_dbcache"
 path = "src/lib.rs"
 
 [dependencies]

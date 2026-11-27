@@ -6,9 +6,9 @@ use std::os::unix::net::UnixStream;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use fyro_db::pubsub::PubSub;
-use fyro_db::storage::store::Store;
-use fyro_db::worker::run_worker;
+use redis2mongo::pubsub::PubSub;
+use redis2mongo::storage::store::Store;
+use redis2mongo::worker::run_worker;
 
 fn wait_tcp(port: u16) -> TcpStream {
    for _ in 0..100 {
@@ -159,7 +159,7 @@ fn bench_pipeline<S: SocketIO>(
 #[test]
 #[cfg(feature = "unix-sockets")]
 fn test_benchmark_tcp_vs_unix() {
-   let sock_path = format!("/tmp/fyrodb_perf_{}.sock", std::process::id());
+   let sock_path = format!("/tmp/redis2mongo_perf_{}.sock", std::process::id());
    let _ = std::fs::remove_file(&sock_path);
 
    // Find ephemeral port for TCP
@@ -196,7 +196,7 @@ fn test_benchmark_tcp_vs_unix() {
    let unix_client = wait_unix(&sock_path);
 
    println!("\n================================================================================");
-   println!("                  FYRODB: TCP vs UNIX DOMAIN SOCKET BENCHMARK                   ");
+   println!("                  REDIS2MONGO: TCP vs UNIX DOMAIN SOCKET BENCHMARK                   ");
    println!("================================================================================");
 
    // 1. Latency (Ping-Pong, batch = 1)

@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from bench_stable import default_cpus, distribution, environment, pressure, rss, cpu_seconds, wait_idle
 
 ROOT = Path(__file__).resolve().parents[1]
-LABEL = 'fyrodb-benchmark=next-optimization'
+LABEL = 'redis2mongo-benchmark=next-optimization'
 
 
 def docker(*args, check=True):
@@ -74,7 +74,7 @@ def start(image, side, cores, options, name, mount=None):
     if side == 'redis':
         argv += [image, 'redis-server', '--bind', '127.0.0.1', '--port', str(port), '--protected-mode', 'no', '--save', '', '--appendonly', 'no', '--io-threads', '1', '--maxmemory', '0', '--maxmemory-policy', 'noeviction']
     elif side != 'dragonfly':
-        settings = dict(FYRODB_PORT=port, FYRODB_BIND='127.0.0.1', FYRODB_WORKERS=len(cores), FYRODB_WORKER_CORES=','.join(map(str, cores)), FYRODB_RDB_INTERVAL=0, FYRODB_RDB_PATH='/tmp/benchmark.rdb')
+        settings = dict(REDIS2MONGO_PORT=port, REDIS2MONGO_BIND='127.0.0.1', REDIS2MONGO_WORKERS=len(cores), REDIS2MONGO_WORKER_CORES=','.join(map(str, cores)), REDIS2MONGO_RDB_INTERVAL=0, REDIS2MONGO_RDB_PATH='/tmp/benchmark.rdb')
         settings.update(options)
         for k, v in settings.items():
             argv += ['-e', f'{k}={v}']
@@ -94,7 +94,7 @@ def start(image, side, cores, options, name, mount=None):
         time.sleep(.02)
     else:
         raise RuntimeError('startup deadline exceeded')
-    comm = {'dragonfly': 'dragonfly', 'redis': 'redis-server'}.get(side, 'fyro_db')
+    comm = {'dragonfly': 'dragonfly', 'redis': 'redis-server'}.get(side, 'redis2mongo')
     pid = next(int(s.split()[0]) for s in docker('top', name, '-eo', 'pid,comm').stdout.splitlines()[1:] if s.split()[-1] == comm)
     return port, pid, argv
 
@@ -198,7 +198,7 @@ def main():
     p.add_argument('--stage', choices=['tune', 'compare'], required=True)
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--bench', type=Path, default=ROOT/'temp/hot-path-review/bench-final')
-    p.add_argument('--current', default='fyrodb:next-candidate')
+    p.add_argument('--current', default='redis2mongo:next-candidate')
     p.add_argument('--rounds', type=int, default=3)
     p.add_argument('--cores', default='single,multi')
     p.add_argument('--only', default='')
@@ -209,7 +209,7 @@ def main():
         subprocess.run(['go', 'build', '-o', str(args.bench), '.'], cwd=ROOT/'bench', check=True)
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    images = {side:json.loads(docker('image','inspect',tag).stdout)[0]['Id'] for side,tag in [('baseline','fyrodb:hot-path-final'),('current',args.current),('dragonfly','docker.dragonflydb.io/dragonflydb/dragonfly:latest')]}
+    images = {side:json.loads(docker('image','inspect',tag).stdout)[0]['Id'] for side,tag in [('baseline','redis2mongo:hot-path-final'),('current',args.current),('dragonfly','docker.dragonflydb.io/dragonflydb/dragonfly:latest')]}
     cores, client = core_sets()
     metadata = dict(images=images, cores=cores, client_cpus=client, memory_limit=3*1024**3, swap=0, persistence=False, bench_sha256=hashlib.sha256(args.bench.read_bytes()).hexdigest(), targets={'Pipelined GET':60e6,'Pipelined SET':50e6,'Pipeline-64 SET':30e6}, notes=['Maximum uses all allowed server CPUs and shares two physical cores with the load generator.','Single and multi use separate client physical cores.','All performance containers have fresh empty data and no eviction.','The KV phase names distinguish cold pipeline-64 insertion from warm deep-pipeline overwrites and reads.'])
     if (out/'metadata.json').exists():
@@ -218,7 +218,7 @@ def main():
         (out/'metadata.json').write_text(json.dumps(metadata,indent=2))
     records = json.loads((out/'records.json').read_text()) if (out/'records.json').exists() else []
     key = dict(name='key',args=['-m','key'])
-    tuning = {'baseline': [('reference',{})], 'current':[('default',{}),('shards8',{'FYRODB_SHARDS':8}),('shards64',{'FYRODB_SHARDS':64}),('shards256',{'FYRODB_SHARDS':256})], 'dragonfly':[('reference',['--pipeline_squash=10']),('default',['--pipeline_squash=1']),('shared',['--pipeline_squash=1','--enable_shared_read_buffer=true','--request_cache_limit=8388608']),('batch64',['--pipeline_squash=64','--max_client_iobuf_len=65536'])]}
+    tuning = {'baseline': [('reference',{})], 'current':[('default',{}),('shards8',{'REDIS2MONGO_SHARDS':8}),('shards64',{'REDIS2MONGO_SHARDS':64}),('shards256',{'REDIS2MONGO_SHARDS':256})], 'dragonfly':[('reference',['--pipeline_squash=10']),('default',['--pipeline_squash=1']),('shared',['--pipeline_squash=1','--enable_shared_read_buffer=true','--request_cache_limit=8388608']),('batch64',['--pipeline_squash=64','--max_client_iobuf_len=65536'])]}
     if args.stage == 'tune':
         for core in args.cores.split(','):
             for i in range(-1,args.rounds):

@@ -29,9 +29,9 @@ def server(binary, snapshot):
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
         port = reservation.getsockname()[1]
-    env = dict(os.environ, FYRODB_PORT=str(port), FYRODB_BIND="127.0.0.1",
-               FYRODB_RDB_PATH=str(snapshot), FYRODB_RDB_INTERVAL="0")
-    env.setdefault("FYRODB_WORKERS", "6")
+    env = dict(os.environ, REDIS2MONGO_PORT=str(port), REDIS2MONGO_BIND="127.0.0.1",
+               REDIS2MONGO_RDB_PATH=str(snapshot), REDIS2MONGO_RDB_INTERVAL="0")
+    env.setdefault("REDIS2MONGO_WORKERS", "6")
     process = subprocess.Popen([binary], env=env)
     try:
         deadline = time.monotonic() + 10
@@ -190,7 +190,7 @@ def main(binary):
         "set:wide": [b"0", b"9223372036854775807", b"-9223372036854775808"],
         "set:mixed": [str(n).encode() for n in range(140)] + [b"01", b"-0"],
     }
-    with tempfile.TemporaryDirectory(prefix="fyrodb-integrity-") as work:
+    with tempfile.TemporaryDirectory(prefix="redis2mongo-integrity-") as work:
         snapshot = Path(work) / "integrity.rdb"
         with server(binary, snapshot) as port:
             for small, large in BOUNDARIES:

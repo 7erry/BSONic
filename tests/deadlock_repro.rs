@@ -1,7 +1,7 @@
-use fyro_db::handler::Conn;
-use fyro_db::handler::net::Stream;
-use fyro_db::pubsub::PubSub;
-use fyro_db::storage::store::Store;
+use redis2mongo::handler::Conn;
+use redis2mongo::handler::net::Stream;
+use redis2mongo::pubsub::PubSub;
+use redis2mongo::storage::store::Store;
 use mio::{Poll, Token, Waker};
 use std::sync::Arc;
 
@@ -15,7 +15,7 @@ fn test_deadlock_eval_blpop() {
    client.set_nonblocking(true).unwrap();
 
    let poll = Poll::new().unwrap();
-   let notifier = fyro_db::pubsub::WorkerNotifier::new(
+   let notifier = redis2mongo::pubsub::WorkerNotifier::new(
       Arc::new(Waker::new(poll.registry(), Token(usize::MAX)).unwrap()),
       0,
    );

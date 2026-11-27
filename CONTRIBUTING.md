@@ -1,8 +1,8 @@
-# Contributing to FyroDB
+# Contributing to Redis2Mongo
 
-Thank you for your interest in contributing to FyroDB! 🎉
+Thank you for your interest in contributing to Redis2Mongo! 🎉
 
-FyroDB is a high-performance system combining two engines: a Redis-compatible in-memory key-value store (RESP2/RESP3) and a MongoDB OP_MSG cache proxy. Both run in the same Rust binary. Performance, low latency, safe concurrency, and minimal resource footprints are core project goals.
+Redis2Mongo is a high-performance system combining two engines: a Redis-compatible in-memory key-value store (RESP2/RESP3) and a MongoDB OP_MSG cache proxy. Both run in the same Rust binary. Performance, low latency, safe concurrency, and minimal resource footprints are core project goals.
 
 Please review this guide before submitting issues or pull requests.
 
@@ -105,20 +105,20 @@ cargo fmt --check
 
 ### Running Benchmarks
 
-FyroDB includes an automated benchmarking suite written in Go (`bench/`):
+Redis2Mongo includes an automated benchmarking suite written in Go (`bench/`):
 
 ```bash
-# Start FyroDB in release mode (terminal 1)
+# Start Redis2Mongo in release mode (terminal 1)
 task run
 
-# Run full benchmark against FyroDB (terminal 2)
-task bench-fyrodb
+# Run full benchmark against Redis2Mongo (terminal 2)
+task bench-redis2mongo
 
 # Run key-value only benchmarks
-task bench-key-fyrodb
+task bench-key-redis2mongo
 
 # Run Pub/Sub benchmarks
-task bench-pub-fyrodb
+task bench-pub-redis2mongo
 ```
 
 To compare against local Redis or Redis Cluster:
@@ -186,14 +186,14 @@ When adding or expanding Redis commands:
 
 ### Working on the DB Cache Proxy
 
-The proxy lives in `crates/fyro-dbcache/src/mongo/`. Key files:
+The proxy lives in `crates/redis2mongo-dbcache/src/mongo/`. Key files:
 
 - `proxy.rs` — OP_MSG accept loop, SCRAM, find cache, write invalidation
 - `backend.rs` — Atlas client and in-memory backend
 - `wire.rs` — OP_MSG framing
 - `scram.rs` — SCRAM-SHA-256
 
-`cargo test -p fyro-dbcache --lib` covers the wire codec, SCRAM vector, and the in-memory proxy.
+`cargo test -p redis2mongo-dbcache --lib` covers the wire codec, SCRAM vector, and the in-memory proxy.
 - Extended-protocol tests: do not call `read_until_ready()` after `client.parse()` — `ParseComplete` coalesces with the first `Sync` response.
 
 ### Binary Size Discipline
@@ -224,7 +224,7 @@ Release profiles are configured with `lto = true`, `codegen-units = 1`, `panic =
 
 ## Releases & Changesets
 
-FyroDB uses a scoped changeset system for automated GitHub Releases:
+Redis2Mongo uses a scoped changeset system for automated GitHub Releases:
 
 1. **Write Changelog in `.changeset/`**: When preparing a release for version `X.Y.Z`, create a file named `.changeset/X.Y.Z-changeset.md` (e.g. `.changeset/0.4.0-changeset.md`).
 2. **Version-Scoped Notes Only**: Write only the notes and changes specific to that version in this file—do not include older release histories.
@@ -240,4 +240,4 @@ FyroDB uses a scoped changeset system for automated GitHub Releases:
 
 ---
 
-Thank you for helping make FyroDB lightning fast! 🚀
+Thank you for helping make Redis2Mongo lightning fast! 🚀

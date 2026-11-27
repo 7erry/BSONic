@@ -8,7 +8,7 @@ order: 25
 
 Released: November 2026
 
-v0.3.1 brings the Redis Lua scripting engine to FyroDB, alongside major write-path performance enhancements, direct in-process L1 cache routing, memory footprint right-sizing, and pub/sub TCP throughput scaling.
+v0.3.1 brings the Redis Lua scripting engine to Redis2Mongo, alongside major write-path performance enhancements, direct in-process L1 cache routing, memory footprint right-sizing, and pub/sub TCP throughput scaling.
 
 ---
 
@@ -33,7 +33,7 @@ v0.3.1 introduces high-performance Unix domain socket listener support (`unix-so
 v0.3.1 introduces a fully Redis-compatible Lua 5.4 scripting runtime powered by `mlua` 0.12.2:
 
 - **Commands**: Full support for `EVAL`, `EVALSHA`, `SCRIPT LOAD`, `SCRIPT EXISTS`, and `SCRIPT FLUSH`.
-- **`redis.call` and `redis.pcall`**: Re-entrant invocation directly into FyroDB's internal command execution pipeline.
+- **`redis.call` and `redis.pcall`**: Re-entrant invocation directly into Redis2Mongo's internal command execution pipeline.
 - **Pre-compiled SHA1 Digest Cache**: Scripts are compiled once, cached in memory by their SHA1 digest, and executed with zero overhead on repeated invocations.
 - **Generational Garbage Collection & Isolated State**: Each script runs within an isolated state with generational garbage collection to prevent memory accumulation across long sessions.
 - **Zero-Allocation Type Conversions**: Fast conversion paths between RESP frames and Lua values without intermediate heap strings or vectors.
@@ -89,9 +89,9 @@ The query cache proxy supports direct in-process result routing between the prox
 Update your `docker-compose.yml`:
 
 ```yaml
-image: rana718/fyrodb:0.3.1
+image: rana718/redis2mongo:0.3.1
 # or
-image: rana718/fyrodb:latest
+image: rana718/redis2mongo:latest
 ```
 
 No breaking changes. All existing configuration, Redis commands, and client connections continue to work seamlessly.

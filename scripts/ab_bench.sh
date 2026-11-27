@@ -8,7 +8,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 base="${BASE:-5fc1252}"
 runs="${RUNS:-5}"
 modes="${MODES:-key mix}"
-out="${OUT:-${TMPDIR:-/tmp}/fyrodb-ab}"
+out="${OUT:-${TMPDIR:-/tmp}/redis2mongo-ab}"
 mkdir -p "$out"
 
 src="$out/src-$base"
@@ -17,8 +17,8 @@ if [[ ! -d "$src" ]]; then
 fi
 (cd "$src" && CARGO_TARGET_DIR="$out/target-$base" cargo build --release -q)
 (cd "$root" && cargo build --release -q)
-base_bin="$out/target-$base/release/fyro_db"
-cand_bin="${CARGO_TARGET_DIR:-$root/target}/release/fyro_db"
+base_bin="$out/target-$base/release/redis2mongo"
+cand_bin="${CARGO_TARGET_DIR:-$root/target}/release/redis2mongo"
 (cd "$root/bench" && go build -o "$out/fyrobench" .)
 
 rm -f "$out"/run-*.json
@@ -29,7 +29,7 @@ for i in $(seq 1 "$runs"); do
         for side in $order; do
             bin="$base_bin"
             [[ "$side" == cand ]] && bin="$cand_bin"
-            FYRODB_BIN="$bin" BENCH_BIN="$out/fyrobench" \
+            REDIS2MONGO_BIN="$bin" BENCH_BIN="$out/fyrobench" \
                 "$root/scripts/bench_local.sh" -m "$m" -json "$out/run-$side-$m-$i.json" >/dev/null
             echo "run $i $m $side done" >&2
         done

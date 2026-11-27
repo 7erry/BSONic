@@ -1,4 +1,4 @@
-use fyro_db::pubsub::{PubSub, SubSlot, WorkerNotifier, frame};
+use redis2mongo::pubsub::{PubSub, SubSlot, WorkerNotifier, frame};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::Arc;

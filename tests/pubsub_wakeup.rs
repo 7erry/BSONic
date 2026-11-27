@@ -62,7 +62,7 @@ fn concurrent_producers_leave_a_wake_for_every_unseen_item() {
 
 #[test]
 fn completion_queued_before_poll_still_wakes_the_worker() {
-   use fyro_db::pubsub::{Completion, WorkerNotifier};
+   use redis2mongo::pubsub::{Completion, WorkerNotifier};
    use mio::{Events, Poll, Token, Waker};
    use std::{sync::Arc, time::Duration};
 

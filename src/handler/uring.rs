@@ -18,7 +18,7 @@ fn requested(setting: Option<&str>) -> bool {
 
 impl SendRing {
    pub fn from_env() -> Option<Self> {
-      if !requested(std::env::var("FYRODB_IO_URING").ok().as_deref()) {
+      if !requested(std::env::var("REDIS2MONGO_IO_URING").ok().as_deref()) {
          return None;
       }
 
@@ -42,7 +42,7 @@ impl SendRing {
       match ring {
          Ok(ring) => Some(Self { ring, inflight: 0 }),
          Err(e) => {
-            eprintln!("fyrodb: io_uring unavailable ({e}); using write(2)");
+            eprintln!("redis2mongo: io_uring unavailable ({e}); using write(2)");
             None
          }
       }
@@ -104,7 +104,7 @@ impl SendRing {
             Err(e) if matches!(e.raw_os_error(), Some(libc::EINTR | libc::EBUSY)) => continue,
             Err(e) => {
                // Returning with borrowed buffers in flight would permit use-after-free.
-               eprintln!("fyrodb: unrecoverable io_uring submission failure: {e}");
+               eprintln!("redis2mongo: unrecoverable io_uring submission failure: {e}");
                std::process::abort();
             }
          }
