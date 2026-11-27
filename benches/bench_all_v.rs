@@ -13,7 +13,6 @@ use fyro_db::storage::store::Store;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 // ── Result collection ─────────────────────────────────────────────────────────
