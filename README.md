@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/public/logo.png" alt="Redis2Mongo" width="256" />
+  <img src="./logo.png" alt="Redis2Mongo" width="256" />
 </p>
 
 <h1 align="center">Redis2Mongo</h1>
