@@ -8,7 +8,7 @@ order: 25
 
 Released: November 2026
 
-v0.3.1 brings the Redis Lua scripting engine to FyroDB, alongside major write-path performance enhancements, direct in-process L1 cache routing for the PostgreSQL proxy, memory footprint right-sizing, and pub/sub TCP throughput scaling.
+v0.3.1 brings the Redis Lua scripting engine to FyroDB, alongside major write-path performance enhancements, direct in-process L1 cache routing, memory footprint right-sizing, and pub/sub TCP throughput scaling.
 
 ---
 
@@ -40,12 +40,11 @@ v0.3.1 introduces a fully Redis-compatible Lua 5.4 scripting runtime powered by 
 
 ### DB Cache Proxy: In-Process L1 Cache Routing
 
-The PostgreSQL query caching proxy now supports direct in-process result routing between the proxy and the KV storage engine:
+The query cache proxy supports direct in-process result routing between the proxy and the KV storage engine:
 
 - **In-Process Cache Hits**: Cache hits bypass the TCP loopback network stack entirely, retrieving query results directly from memory.
 - **8-Slot Hot Query Cache**: Micro-cached queries eliminate repeated lookups for high-frequency queries.
-- **Zero-Allocation Parameter Decoding**: Extended protocol parameter decoding eliminates heap allocations during query inspection.
-- **Unnamed Portal Fast-Path**: Direct execution for unnamed portals common in ORM connection pooling traffic.
+- **Zero-Allocation Parameter Decoding**: Parameter decoding eliminates heap allocations during query inspection.
 
 ### Zero-Allocation Write Run Parsing & Pipelined Execution
 
@@ -105,7 +104,7 @@ No breaking changes. All existing configuration, Redis commands, and client conn
 |---|---|
 | Networking | Unix domain socket support (`unix-sockets`), multi-worker `dup` listener scaling, `--unix-socket` flag |
 | Scripting | Redis Lua 5.4 scripting runtime (`EVAL`, `EVALSHA`, `SCRIPT LOAD/EXISTS/FLUSH`), SHA1 caching, generational GC |
-| DB Cache Proxy | In-process L1 cache routing between proxy and KV store; 8-slot hot query cache, unnamed portal fast-path |
+| DB Cache Proxy | In-process L1 cache routing between proxy and KV store; 8-slot hot query cache |
 | Command Parser | `try_fast_tail` zero-alloc write run parsing into fixed stack buffers (`QUEUE_RUN_MAX * 3`) |
 | Command Dispatch | Greedy `SET` + `EXPIRE` pair absorption (up to 128 pairs per batch) |
 | JSON Engine | Pipelined `JSON.GET` run prefetching and raw bulk response emission; `JSON.SET` batch window expanded to 256 |

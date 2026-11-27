@@ -78,7 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Unix Domain Socket Support (`unix-sockets`)** — Added high-performance Unix domain socket transport support via the `unix-sockets` feature. Clients can connect over local IPC sockets via `unix:/path/to/socket.sock` or `--unix-socket <path>`, reducing localhost round-trip latency to a third compared to loopback TCP. Features multi-worker listener cloning (`dup`) allowing all worker threads to accept incoming Unix connections concurrently.
 - **Redis Lua Scripting Engine (`EVAL`, `EVALSHA`, `SCRIPT`)** — Full Redis-compatible Lua 5.4 scripting runtime powered by `mlua` 0.12.2. Features re-entrant `redis.call` and `redis.pcall` dispatch directly into FyroDB's command pipeline, pre-compiled SHA1 digest caching, generational garbage collection, isolated script execution state, and zero-allocation RESP type conversions.
-- **In-Process L1 Cache Routing for DB Cache** — Direct memory-mapped query result routing between the PostgreSQL proxy and the KV storage engine. Cache hits bypass TCP loopback overhead entirely, serving warm PostgreSQL query results at raw in-process memory speeds.
+- **In-Process L1 Cache Routing for DB Cache** — Direct memory-mapped query result routing between the DB cache proxy and the KV storage engine. Cache hits bypass TCP loopback overhead entirely, serving warm query results at raw in-process memory speeds.
 - **Pipelined `JSON.GET` Run Dispatcher** — Fast-path parser `try_fast_json_get_key_at` with batch slot and entry prefetching (`dispatch_json_get_run`) and direct raw bulk byte emission (`write_bulk_raw`). Batch window for `JSON.SET` expanded to 256.
 - **Greedy `SET` + `EXPIRE` Pair Absorption** — `try_fast_set_expire_pair_at` parser path greedily absorbs adjacent `SET key val` and `EXPIRE key ttl` command pairs directly out of the read buffer (up to 128 pairs per batch) into fused atomic writes under a single lock.
 
@@ -88,7 +88,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Storage Shard Capacity & Memory Right-Sizing** — Right-sized default `INITIAL_SHARD_CAPACITY` from 131,072 to 32,768 (reducing idle empty table footprint by >100 MB across 128 shards) and implemented adaptive write buffer retention (32 KB for standard connections, 256 KB for subscribers).
 - **Lookahead Cache-Line Prefetching** — Added `_mm_prefetch` hints during shard resizing table rebuilds and probe sequences in CustomHash.
 - **Collection Fast Paths & Streamed Buffer Formatting** — Monotonic sequential integer insertion fast path in Set storage, `sadd_added_flags_into` streaming `:1\r\n` / `:0\r\n` responses directly into connection buffers without intermediate `Vec<bool>` allocations, and capacity-based index pre-allocation in `ZSetData` with `CHUNK_MAX = 64`.
-- **DB Cache Extended Protocol & Pooling Enhancements** — 8-slot hot query cache, unnamed portal fast-path, zero-allocation parameter decoding, and optimized upstream connection pool management.
+- **DB Cache Extended Protocol & Pooling Enhancements** — 8-slot hot query cache, zero-allocation parameter decoding, and optimized upstream connection pool management.
 - **Fast Float Serialization** — Integrated `ryu` for zero-allocation floating point to string conversion.
 
 ### Fixed

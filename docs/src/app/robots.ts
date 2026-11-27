@@ -1,7 +1,5 @@
 import type { MetadataRoute } from "next";
 
-const BASE_URL = "https://fyrodb.vercel.app";
-
 export default function robots(): MetadataRoute.Robots {
    return {
       rules: [
@@ -10,7 +8,6 @@ export default function robots(): MetadataRoute.Robots {
             allow: "/",
          },
       ],
-      sitemap: `${BASE_URL}/sitemap.xml`,
-      host: BASE_URL,
+      sitemap: "/sitemap.xml",
    };
 }

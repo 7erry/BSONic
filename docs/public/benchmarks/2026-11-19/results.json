@@ -9,14 +9,12 @@
     "round_order": [
       "tcp",
       "embedded",
-      "repeated_get",
-      "postgres_smoke"
+      "repeated_get"
     ],
     "method": "Fresh processes per round on a shared workstation. Native TCP uses scripts/bench_local.sh with the release server and the compiled Go client. Embedded uses the Cargo bench profile. No discarded full-suite warmup. Rates shown in docs are medians.",
     "tcp_rss": "50 ms process sampling. Printed MB and GB are MiB and GiB. Precision reflects the monitor display.",
     "embedded_rss": "Linux wait4 ru_maxrss, benchmark process including store and driver.",
-    "embedded_counts": "The benchmark credits logical operations for batched calls. Where 12-way integer division truncates the workload, operations is the count scheduled by the loops and harness_reported_operations preserves the printed numerator.",
-    "postgres_note": "The smoke harness uses two cache workers or two TCP clients. Rates are taken from its rounded output."
+    "embedded_counts": "The benchmark credits logical operations for batched calls. Where 12-way integer division truncates the workload, operations is the count scheduled by the loops and harness_reported_operations preserves the printed numerator."
   },
   "throughput": {
     "tcp": {
@@ -857,33 +855,6 @@
       1007025901.5067679,
       868284112.1665583,
       993709018.989191
-    ]
-  },
-  "postgres_smoke_ops_per_sec": {
-    "In-memory cache lookup": [
-      40990000.0,
-      33400000.0,
-      32640000.0
-    ],
-    "Encoded cache lookup": [
-      35290000.0,
-      37580000.0,
-      39230000.0
-    ],
-    "JOIN parse + cache lookup": [
-      27480000.0,
-      26690000.0,
-      24520000.0
-    ],
-    "Extended protocol TCP": [
-      1170000.0,
-      1450000.0,
-      1610000.0
-    ],
-    "Simple query TCP": [
-      1310000.0,
-      1820000.0,
-      1750000.0
     ]
   }
 }

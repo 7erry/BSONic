@@ -6,7 +6,7 @@ Redis2Mongo is a two-engine system in a single Rust binary:
 
 **KV Engine** — Redis-compatible in-memory key-value store. Speaks RESP2/RESP3 so any Redis client works unchanged. Uses a thread-per-core mio event loop, a sharded concurrent hash map with epoch-based reclamation, map admission epochs and per-entry read/write guards, zero-copy RESP parsing, embedded Lua 5.4 scripting runtime with SHA1 caching, and direct-write response building. Vector, full-text and hybrid search (`FT.*`) run on a separate persistent thread pool so heavy queries never stall the network workers.
 
-**DB Cache Proxy** — PostgreSQL wire-protocol caching proxy, plus a MongoDB OP_MSG proxy when `--db-upstream` is `mongodb://` or `mongodb+srv://`. PostgreSQL applications connect exactly as they would to PostgreSQL (no driver or code changes). The proxy serves `SELECT` results from the shared in-memory store in ~1 µs. Misses are forwarded to the real upstream, results cached, and served instantly on every subsequent call. Both engines use separate mio event loops while sharing process and storage resources; slow work or contention can still affect shared resources.
+**DB Cache Proxy** — MongoDB OP_MSG cache proxy in front of Atlas when `--db-upstream` is `mongodb://` or `mongodb+srv://`. `find` results are cached by namespace, filter, sort, projection, limit, and skip. Writes drop the cache for that collection. The proxy listener runs beside the KV workers.
 
 ---
 
@@ -534,144 +534,9 @@ if the process dies between those steps.
 
 ## DB Cache Proxy
 
-### Two-Engine Independence
+`--db-upstream` must be `mongodb://` or `mongodb+srv://`. The proxy listens for OP_MSG, forwards `find`, `insert`, `update`, and `delete` to Atlas with the Rust MongoDB driver, and caches `find` results until a write to that namespace. `ping`, `hello` / `ismaster`, `endSessions`, and `killCursors` succeed. `getMore` is not implemented.
 
-The KV workers (RESP engine) and the proxy workers each have their own `mio::Poll` instance running on independent OS threads. There is no shared epoll fd. A slow upstream PostgreSQL connection in the proxy cannot delay a KV `GET`, and a large KV scan cannot delay proxy latency. The only resource they share is the `CustomMap` store where proxy-cached query results live (under the `db:` key prefix).
-
-```
-┌─────────────────────────────────────────────────────┐
-│ Redis2Mongo process                                       │
-│                                                      │
-│  KV Worker 0  KV Worker 1  …  KV Worker N           │
-│  [mio::Poll]  [mio::Poll]     [mio::Poll]            │
-│        │              │                              │
-│        └──────────────┼──────────────────────────┐  │
-│                       │                           │  │
-│                  CustomMap (shared)                │  │
-│                       │                           │  │
-│        ┌──────────────┘                           │  │
-│  Proxy Worker 0  Proxy Worker 1  …  Proxy Worker M │  │
-│  [mio::Poll]     [mio::Poll]        [mio::Poll]    │  │
-└─────────────────────────────────────────────────────┘
-```
-
-### mio Event Loop per Proxy Worker
-
-Each proxy worker thread calls `run_proxy_worker()`, which owns:
-
-- One `TcpListener` bound with `SO_REUSEPORT` — the kernel distributes accepted connections across all workers with no userspace coordination.
-- One `mio::Poll` driving all connections on that thread.
-- One `BlockingPool` reference for upstream/miss work.
-
-Token layout:
-
-```
-Token(0) = LISTENER_TK   — new accept events
-Token(1) = WAKER_TK      — wakeup from BlockingPool completions
-Token(id + 2) = connection slot id (CONN_BASE = 2)
-```
-
-The event loop reads all ready events in one batch, drains all readable frames per connection, then does one coalescing flush per connection. A write buffer is flushed when `wbuf.len() >= RELAY_FLUSH_BYTES` (32KB) or when the read buffer is empty (pipeline drained). This keeps the flush inside L2 cache (~128KB/2 threads per core = 64KB headroom per thread).
-
-### ProxyConn State Machine
-
-Each accepted connection moves through four states:
-
-```
-Startup ──► Active ──► Dead
-   │
-   └──► Offloaded ──► (BlockingPool owns the socket) ──► Dead
-```
-
-| State | Description |
-|---|---|
-| `Startup` | Initial state. The worker reads the PostgreSQL startup message, checks credentials, and probes session context (`search_path`, `timezone`, etc.) to build `context_hash`. |
-| `Active(Box<ActiveState>)` | Normal operation. The mio thread handles all I/O inline. Cache hits are served without leaving the event loop thread. |
-| `Offloaded` | On the first connection or any cache miss, the TCP socket is converted to blocking (`into_std()` + `set_nonblocking(false)`) and handed to `BlockingPool` which calls `session::handle_client`. The mio slot remains registered; a `Waker` notifies the event loop when the blocking thread completes. |
-| `Dead` | Connection closed or errored. The mio slot is deregistered and the slot freed. |
-
-### ReadBuf / WriteBuf
-
-Non-blocking I/O requires buffering partial reads and partial writes:
-
-- **`ReadBuf`**: staging area for incoming bytes. Supports compaction (`consume(n)` shifts remaining bytes to front with `copy_within`) so the frame parser always sees a contiguous buffer.
-- **`WriteBuf`**: output staging. Accumulates encoded PostgreSQL frames. `flush_pending()` calls `write()` and tracks how many bytes were actually sent, allowing resumption on the next writable event without retransmission.
-
-### Fast Path vs Slow Path
-
-```
-Incoming query
-       │
-       ▼
-fingerprint = normalize(SQL) ^ encode(params) ^ context_hash
-       │
-  cache probe (CustomMap, tag-filtered and guarded)
-       │
-  ┌────┴──────────────────────────────────┐
-  │ HIT                                   │ MISS (or Startup)
-  ▼                                       ▼
-encoded.rs: serialize wire frames    BlockingPool thread:
-into WriteBuf directly                  connect upstream (blocking)
-                                        execute query
-No thread handoff.                      cache result in CustomMap
-No blocking pool.                       return socket to mio via Waker
-~1 µs, stays on mio thread.
-```
-
-Cache-hit traffic — the dominant steady-state path — is handled entirely inline in the mio worker. No thread pool, no mutex, no context switch.
-
-### In-Process L1 Cache Routing & Extended Protocol Optimizations
-
-The proxy and KV storage engine reside in the same process memory space, enabling direct in-process query caching:
-
-- **In-Process L1 Routing**: Rather than issuing loopback network queries to retrieve cached results, the proxy directly queries the shared in-memory storage. Cache hits bypass TCP loopback overhead entirely.
-- **8-Slot Hot Query Cache**: Each active proxy connection maintains an 8-slot direct-mapped hot query cache to bypass full fingerprint lookups on repetitive queries.
-- **Zero-Allocation Parameter Decoding**: Extended protocol parameters are decoded directly from incoming buffer slices into stack descriptors, eliminating temporary `Vec` allocations during query parsing.
-- **Unnamed Portal Fast-Path**: Unnamed portals (extensively used by ORMs and connection poolers like PgBouncer) bypass named portal lookup tables for direct execution.
-
-### Session Context Fingerprinting
-
-PostgreSQL session settings (`search_path`, `timezone`, `datestyle`, `client_encoding`) affect query semantics. On every new connection the proxy probes these settings from the upstream, computes `context_hash = mix64(settings)`, and XORs it into every cache key fingerprint for that session.
-
-```
-effective_fingerprint = mix64(base_fingerprint ^ context_hash)
-```
-
-When `context_hash = 0` (no upstream, or settings are default), `effective_fingerprint = base_fingerprint`. This lets test code with no upstream store and retrieve entries using bare fingerprints.
-
-### Cache Key Structure and Invalidation
-
-Proxy results are stored in the shared `CustomMap` under:
-
-```
-db:<fingerprint_hex>
-```
-
-The default prefix `db:` is configurable via `FYRODB_PROXY_KEY_PREFIX`. Each cached entry also carries a set of table names extracted from the SQL at fingerprint time.
-
-**Table-aware invalidation**: When the proxy forwards a write (INSERT, UPDATE, DELETE, DDL) to the upstream, it parses the affected table name(s) and atomically deletes every cached entry whose table set intersects. This keeps reads consistent after writes without manual cache invalidation by the application.
-
-Multi-table queries (JOINs, CTEs) are invalidated when any of their referenced tables receive a write.
-
-### flush_out_batched
-
-`session.rs` exposes two flush functions:
-
-- `flush_out()` — flush immediately (used only for error replies and initial handshake).
-- `flush_out_batched()` — flush only when `out.len() >= RELAY_FLUSH_BYTES` or when the read buffer is exhausted. Used by `handle_sync` on every response path.
-
-**Invariant**: `flush_out_batched` must be used on every hot-path `handle_sync` call. Replacing it with `flush_out()` cuts extended-protocol throughput by ~60% (3.89M → 1.57M ops/sec) because each reply triggers a separate syscall.
-
-### Performance Characteristics
-
-| Path | Throughput | What happens |
-|---|---|---|
-| Cache hit (simple query) | ~7.6M ops/sec | mio thread, inline, no blocking |
-| Cache hit (extended protocol) | ~5M ops/sec | mio thread, inline, coalesced Sync flush |
-| Cache miss (first query) | upstream latency + ~1 µs store | BlockingPool, one time per SQL pattern |
-| In-memory lookup (no TCP) | ~10M ops/sec | raw CustomMap probe |
-
----
+The listener runs on its own thread. The Redis `DBCACHE` command still uses `DbCacheManager` installed on the shared store for prefix flush and key invalidation. Find results themselves live in the proxy process, not under the `db:` key prefix.
 
 ```
 src/
@@ -715,20 +580,14 @@ src/
 └── utils/                  RESP parser (resumable), RESP builders, affinity, glob/float utils
 
 crates/fyro-dbcache/src/
-├── lib.rs                  start_proxy_listener / start_proxy_listener_mio, public re-exports
-├── config.rs               DbCacheConfig: proxy_port, upstream_url, workers, ttl, trust_auth, etc.
-├── query.rs                SQL fingerprinting (normalize, params, context_hash → u64), table extraction
-├── cache/
-│   ├── mod.rs              Cache lookup/store, key prefix (db:), TTL, table invalidation
-│   ├── encoded.rs          Serialize cached result rows directly into PostgreSQL wire frames
-│   └── util.rs             Fingerprint mixing, effective_fingerprint, context_hash helpers
-└── proxy/
-    ├── mod.rs              start_proxy_listener (thread-per-connection), start_proxy_listener_mio (SO_REUSEPORT N-worker)
-    ├── mio_worker.rs       ReadBuf, WriteBuf, ProxyConn (Startup/Active/Offloaded/Dead), BlockingPool,
-    │                       ActiveState (inline cache-hit handler for Q/P/B/E/S/D/C/X frames),
-    │                       run_proxy_worker() — one mio event loop per thread
-    └── session.rs          handle_client (blocking, used by BlockingPool for upstream path),
-                            handle_sync, flush_out / flush_out_batched (RELAY_FLUSH_BYTES = 32KB)
+├── lib.rs                  public re-exports
+├── config.rs               DbCacheConfig: listen address, MongoDB upstream, auth users
+├── cache/                  DbCacheManager used by the Redis DBCACHE command
+└── mongo/
+    ├── proxy.rs            OP_MSG accept loop, find cache, write invalidation
+    ├── backend.rs          Atlas client and in-memory backend
+    ├── wire.rs             OP_MSG framing
+    └── scram.rs            SCRAM-SHA-256
 
 crates/customhash/src/
 ├── lib.rs                  Public CustomMap API, write observer, prefetch_batch

@@ -108,11 +108,6 @@ required-features = ["bench-tools"]
 test = false
 
 [[bench]]
-name = "pg_cache_bench"
-harness = false
-test = false
-
-[[bench]]
 name = "bench_all_v"
 harness = false
 test = false

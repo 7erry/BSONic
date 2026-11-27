@@ -26,8 +26,8 @@ pub fn info(store: &Store, out: &mut Vec<u8>) {
    resp::write_bulk(out, &store.info());
 }
 
-// DBCACHE STATS exposes the PostgreSQL proxy's cache counters over RESP.
-// DBCACHE PURGE drops all cached database query entries and index markers.
+// DBCACHE STATS reports cache counters over RESP.
+// DBCACHE PURGE drops stored entries under the db: prefix.
 pub fn dbcache_cmd(parts: &[&str], store: &Store, out: &mut Vec<u8>) {
    let Some(manager) = store.dbcache_manager() else {
       resp::write_err(out, "dbcache is not enabled");

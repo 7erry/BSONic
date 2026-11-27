@@ -4,8 +4,6 @@ import { PageOutline } from "@/components/PageOutline";
 import { MDXContent } from "@/components/MDXContent";
 import type { Metadata } from "next";
 
-const BASE_URL = "https://fyrodb.vercel.app";
-
 interface Props {
    params: Promise<{ slug: string }>;
 }
@@ -21,7 +19,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
    const title = `${doc.title} | Redis2Mongo Docs`;
    const description = doc.description || `Redis2Mongo documentation — ${doc.title}`;
-   const url = `${BASE_URL}/docs/${slug}`;
 
    return {
       title: doc.title,
@@ -31,13 +28,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
       openGraph: {
          type: "article",
-         url,
          siteName: "Redis2Mongo",
          title,
          description,
          images: [
             {
-               url: `${BASE_URL}/logo.png`,
+               url: "/logo.png",
                width: 512,
                height: 512,
                alt: "Redis2Mongo Logo",
@@ -49,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
          card: "summary_large_image",
          title,
          description,
-         images: [`${BASE_URL}/logo.png`],
+         images: ["/logo.png"],
       },
    };
 }

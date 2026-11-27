@@ -20,7 +20,7 @@ The proxy previously spawned one OS thread per client connection. v0.3.0 replace
 
 - **+32% extended-protocol throughput**: Extended protocol TCP cache hits jump from 3.80M to **5.0M ops/sec** on a 6-core i5-11400H with a 512-query pipeline.
 - **Simple query unchanged**: Simple query TCP cache hits stay at **~7.6M ops/sec** — the rewrite preserved this path exactly.
-- **Independent event loops**: KV workers and proxy workers have separate `Poll` instances. A slow upstream Postgres connection cannot delay a KV `GET`, and a large KV scan cannot delay proxy latency.
+- **Independent event loops**: KV workers and proxy workers have separate `Poll` instances. A slow upstream connection cannot delay a KV `GET`, and a large KV scan cannot delay proxy latency.
 - **`BlockingPool`**: Upstream connections (auth, cache misses) are handled by a bounded blocking thread pool separate from the mio threads. Cache-hit traffic — the dominant path — never enters the pool.
 - **`SO_REUSEPORT` per worker**: The kernel distributes incoming connections across all proxy worker threads with no userspace accept queue lock.
 - **`ProxyConn` state machine**: Each connection moves through `Startup → Active → Dead` (or `Offloaded` for upstream work), with boxed `ActiveState` holding all inline cache-hit logic.

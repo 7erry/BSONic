@@ -12,7 +12,7 @@ Redis2Mongo is two things in one binary:
 
 1. **A Redis-compatible in-memory KV store** — speaks RESP, works with every Redis client, SDK, and CLI tool without modification. Uses configurable mio workers and a sharded concurrent hash map with guarded value access. Performance depends on payloads, client behavior and CPU allocation; matched measurements are documented in the benchmarks.
 
-2. **A MongoDB Atlas cache proxy** — `mongodb://` and `mongodb+srv://` upstreams speak OP_MSG. `find` results are cached by namespace, filter, sort, projection, limit, and skip. `insert`, `update`, and `delete` drop the cache for that collection. `postgres://` and `postgresql://` still use the PostgreSQL wire proxy.
+2. **A MongoDB Atlas cache proxy** — `mongodb://` and `mongodb+srv://` upstreams speak OP_MSG. `find` results are cached by namespace, filter, sort, projection, limit, and skip. `insert`, `update`, and `delete` drop the cache for that collection.
 
 Both engines run in one process with separate event loops while sharing CPU, memory and storage resources.
 
@@ -32,12 +32,9 @@ Both engines run in one process with separate event loops while sharing CPU, mem
 
 ### DB Cache Proxy
 
-- **MongoDB Atlas cache** — OP_MSG `find` is cached; writes invalidate that collection. PostgreSQL wire proxy remains for `postgres://` URLs
-- **Table-aware invalidation** — cached results are invalidated automatically when the underlying tables change; INSERT/UPDATE/DELETE/DDL on `users` immediately drops all cached results that touched `users`
-- **Extended protocol support** — prepared statements and parameterized queries are fully cached; parameters become part of the cache key fingerprint
-- **Isolated proxy threads** — each client connection has its own thread, separate from the KV engine's event loops, with a configurable connection cap
-- **Per-session context fingerprinting** — `search_path`, timezone, and other session settings are mixed into cache keys, preventing cross-session cache confusion
-- **SCRAM auth + connection pool** — authenticates against upstream PostgreSQL and reuses connections across clients
+- **MongoDB Atlas cache** — OP_MSG `find` is cached; writes invalidate that collection
+- **SCRAM-SHA-256** — when the Atlas URI includes a user and password, clients authenticate with those credentials
+- **Isolated proxy thread** — the OP_MSG listener runs beside the KV workers
 
 ## Performance
 

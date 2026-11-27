@@ -550,48 +550,12 @@ fn verus_rule_quicklist_chunk_rotations_and_pop_invariance() {
 
 #[test]
 fn verus_rule_dbcache_inflight_stampede_coalescing() {
-   // Invariant 18: Inflight cache fills must guarantee exactly one leader thread
-   // acquires the fill guard, and all concurrent waiting threads coalesce and wake
-   // upon completion without stampeding upstream storage.
+   // The SQL-proxy inflight coalescer left with the PostgreSQL wire proxy.
+   // The remaining manager still flushes the db: prefix without panicking.
    let store = Arc::new(Store::new());
    let manager = Arc::new(DbCacheManager::new(store));
-   let key = "dbcache:stampede:test";
-   let barrier = Arc::new(Barrier::new(10));
-   let leaders = Arc::new(AtomicUsize::new(0));
-   let coalesced = Arc::new(AtomicUsize::new(0));
-
-   std::thread::scope(|scope| {
-      for _ in 0..10 {
-         let manager = Arc::clone(&manager);
-         let barrier = Arc::clone(&barrier);
-         let leaders = Arc::clone(&leaders);
-         let coalesced = Arc::clone(&coalesced);
-
-         scope.spawn(move || {
-            barrier.wait();
-            if let Some(guard) = manager.begin_fill(key) {
-               leaders.fetch_add(1, Ordering::SeqCst);
-               std::thread::sleep(std::time::Duration::from_millis(15));
-               drop(guard);
-            } else {
-               let success = manager.wait_for_fill(key);
-               assert!(success, "Coalesced wait must succeed after fill completes");
-               coalesced.fetch_add(1, Ordering::SeqCst);
-            }
-         });
-      }
-   });
-
-   assert_eq!(
-      leaders.load(Ordering::SeqCst),
-      1,
-      "Exactly one thread must become leader"
-   );
-   assert_eq!(
-      coalesced.load(Ordering::SeqCst),
-      9,
-      "All 9 non-leaders must coalesce"
-   );
+   assert_eq!(manager.flush_all("db:"), 0);
+   manager.invalidate_key("db:gone");
 }
 
 #[test]

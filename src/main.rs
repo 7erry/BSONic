@@ -194,45 +194,12 @@ fn main() {
             }
             Err(e) => eprintln!("fyrodb: failed to start mongo dbcache proxy: {e}"),
          }
-      } else {
          let storage: Arc<dyn fyro_dbcache::DbCacheStorage> = store.clone();
-         let cache_mgr = Arc::new(fyro_dbcache::DbCacheManager::with_limits(
-            storage,
-            fyro_dbcache::CacheLimits {
-               max_keys: config.dbcache.cache_max_keys,
-               ttl_jitter_pct: config.dbcache.ttl_jitter_pct,
-               sync_interval_ms: config.dbcache.sync_interval_ms,
-            },
-         ));
-         store.install_dbcache_manager(Arc::clone(&cache_mgr));
-         if config.dbcache.flush_on_start {
-            let dropped = cache_mgr.flush_all(&config.dbcache.key_prefix);
-            if dropped > 0 {
-               println!("  dbcache=flushed {dropped} persisted entries");
-            }
-         } else {
-            let rebuilt = cache_mgr.rebuild_tracker(&config.dbcache.key_prefix);
-            if rebuilt > 0 {
-               println!("  dbcache=rebuilt invalidation index ({rebuilt} entries)");
-            }
-         }
-         if let Err(e) = fyro_dbcache::start_proxy_listener(config.dbcache.clone(), cache_mgr) {
-            eprintln!("fyrodb: failed to start dbcache proxy: {e}");
-         } else {
-            println!(
-               "  dbcache=enabled listen={} mode={:?}",
-               config.dbcache.listen_addr, config.dbcache.mode
-            );
-            println!("  dbcache proxy_url={}", config.dbcache.client_url());
-            println!(
-               "  dbcache default_ttl={}s pool_idle_max={} pool_idle={}ms auth_users={} bus={}",
-               config.dbcache.default_ttl_ms / 1000,
-               config.dbcache.pool_max_idle,
-               config.dbcache.pool_idle_timeout_ms,
-               config.dbcache.auth_users.len(),
-               config.dbcache.bus_path.as_deref().unwrap_or("off"),
-            );
-         }
+         store.install_dbcache_manager(Arc::new(fyro_dbcache::DbCacheManager::new(storage)));
+      } else {
+         eprintln!(
+            "fyrodb: --db-upstream must be a mongodb:// or mongodb+srv:// URI (got {upstream})"
+         );
       }
    }
 
@@ -257,16 +224,6 @@ fn main() {
          .stack_size(64 * 1024)
          .spawn_scoped(scope, || signal_loop(store_ref, &config.rdb_path))
          .expect("failed to spawn signal thread");
-
-      if config.dbcache.mode == fyro_dbcache::DbProxyMode::CacheOnly {
-         println!(
-            "  cache_only=enabled (Redis port {} suspended)",
-            config.port
-         );
-         loop {
-            std::thread::sleep(Duration::from_secs(3600));
-         }
-      }
 
       let auth: Option<&str> = config.auth.as_deref();
       let port = config.port;
@@ -359,34 +316,19 @@ impl Config {
                   if let Some((user, password)) = fyro_dbcache::mongo::credentials_from_uri(uri) {
                      dbcache.auth_users.insert(&user, &password);
                   }
+                  dbcache.enabled = true;
+                  dbcache.upstream_addr = Some(uri.clone());
                } else {
-                  let target = fyro_dbcache::UpstreamTarget::parse(uri);
-                  if let (Some(u), Some(p)) = (&target.user, &target.password) {
-                     dbcache.auth_users.insert(u, p);
-                  }
+                  eprintln!(
+                     "fyrodb: --db-upstream only accepts mongodb:// or mongodb+srv:// URIs"
+                  );
                }
-               dbcache.enabled = true;
-               dbcache.upstream_addr = Some(uri.clone());
                i += 1;
             }
-            "--db-trust" => {
-               dbcache.trust_auth = true;
-            }
-            "--cache-only" => {
-               dbcache.enabled = true;
-               dbcache.mode = fyro_dbcache::DbProxyMode::CacheOnly;
-            }
             "--db-port" if i + 1 < args.len() => {
-               dbcache.enabled = true;
                if let Ok(p) = args[i + 1].parse::<u16>() {
                   let bind = env::var("FYRODB_DB_BIND").unwrap_or_else(|_| "0.0.0.0".to_string());
                   dbcache.listen_addr = format!("{bind}:{p}");
-               }
-               i += 1;
-            }
-            "--db-ttl" | "--db-cache-ttl" if i + 1 < args.len() => {
-               if let Some(ttl) = parse_ttl_duration(&args[i + 1]) {
-                  dbcache.default_ttl_ms = ttl;
                }
                i += 1;
             }
@@ -646,23 +588,6 @@ fn signal_loop(store: &Arc<Store>, rdb_path: &str) {
    }
    eprintln!("fyrodb: shutdown complete");
    std::process::exit(0);
-}
-
-fn parse_ttl_duration(val: &str) -> Option<u64> {
-   let trimmed = val.trim();
-   if let Some(s) = trimmed.strip_suffix("ms") {
-      s.trim().parse::<u64>().ok()
-   } else if let Some(s) = trimmed.strip_suffix('s') {
-      s.trim().parse::<u64>().ok().map(|v| v * 1000)
-   } else if let Some(s) = trimmed.strip_suffix('m') {
-      s.trim().parse::<u64>().ok().map(|v| v * 60 * 1000)
-   } else if let Some(s) = trimmed.strip_suffix('h') {
-      s.trim().parse::<u64>().ok().map(|v| v * 3600 * 1000)
-   } else if let Ok(v) = trimmed.parse::<u64>() {
-      if v >= 10_000 { Some(v) } else { Some(v * 1000) }
-   } else {
-      None
-   }
 }
 
 mod libc {

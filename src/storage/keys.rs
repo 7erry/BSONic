@@ -9,7 +9,7 @@ impl Store {
    }
 
    /// Bytes-key twin of `del` (audit S-2). Non-UTF-8 keys skip the
-   /// PG-proxy invalidation (that cache's key domain is UTF-8).
+   /// dbcache manager, whose key domain is UTF-8.
    pub fn del_bytes(&self, key: &[u8]) -> bool {
       let removed = self.data.remove_no_clone_bytes(key);
       if removed {

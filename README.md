@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <i>Drop-in Redis® wire-compatible &bull; MongoDB OP_MSG cache proxy &bull; PostgreSQL wire proxy &bull; Thread-per-core</i>
+  <i>Drop-in Redis® wire-compatible &bull; MongoDB OP_MSG cache proxy &bull; Thread-per-core</i>
 </p>
 
 <p align="center">
@@ -17,7 +17,6 @@
   <a href="https://hub.docker.com/r/rana718/fyrodb"><img src="https://img.shields.io/docker/pulls/rana718/fyrodb?color=blue&logo=docker" alt="Docker Pulls"></a>
   <a href="https://github.com/7erry/Redis2Mongo/actions/workflows/ci.yml"><img src="https://github.com/7erry/Redis2Mongo/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
   <a href="https://github.com/7erry/Redis2Mongo/actions/workflows/verus.yml"><img src="https://github.com/7erry/Redis2Mongo/actions/workflows/verus.yml/badge.svg" alt="Verus Invariants"></a>
-  <a href="https://fyrodb.vercel.app"><img src="https://img.shields.io/badge/docs-fyrodb.vercel.app-6366f1?logo=vercel" alt="Documentation"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg" alt="License"></a>
 </p>
 
@@ -47,7 +46,6 @@ Unlike traditional single-threaded architectures, Redis2Mongo uses a **thread-pe
 
 In addition to standard Key-Value operations, Redis2Mongo natively integrates:
 - **MongoDB Atlas Cache Proxy**: Speaks MongoDB OP_MSG for `find`, `insert`, `update`, and `delete`. `find` results are cached; a write drops the cache for that collection.
-- **PostgreSQL Wire Proxy**: `postgres://` and `postgresql://` upstreams keep the PostgreSQL query cache, with table-aware invalidation.
 - **Vector Similarity Search**: High-performance HNSW indexing with cosine, Euclidean, and inner-product distance metrics, scalar quantization (SQ8), and hybrid filtering.
 - **Document Store**: Full JSON document querying and mutation (`JSON.*`).
 - **Formal Verification**: Critical concurrency invariants and memory boundaries are mathematically verified using Verus.
@@ -62,7 +60,6 @@ In addition to standard Key-Value operations, Redis2Mongo natively integrates:
 - **📄 Native JSON Documents**: Full support for hierarchical JSON storage, path-based access, and atomic mutations.
 - **🛡️ Formal Invariant Verification**: Memory safety invariants, non-tearing seqlock reads, CRC routing, and buffer framing are formally proved with **Verus**.
 - **🍃 MongoDB Atlas Cache Proxy**: OP_MSG `find`/`insert`/`update`/`delete` in front of Atlas. Cached finds are invalidated when that collection is written.
-- **🐘 PostgreSQL Query Cache Proxy**: `postgres://` URLs still intercept SQL in front of Postgres, with table-aware invalidation on `INSERT`/`UPDATE`/`DELETE`.
 - **🌐 Distributed Clustering**: 16,384 hash slots, Raft-based master-replica synchronization, gossip bus, and automated slot migration.
 - **💾 Dual Durability**: Point-in-time snapshotting (RDB) and Append-Only File (AOF) persistence for crash-safe durability.
 
@@ -259,30 +256,9 @@ Redis2Mongo implements all primary Redis data structures and popular extensions:
 
 ---
 
-## 🐘 Database Cache Proxy
+## 🍃 Database Cache Proxy
 
-Redis2Mongo can sit in front of PostgreSQL or MongoDB Atlas. The upstream URL selects the protocol. `postgres://` and `postgresql://` keep the PostgreSQL wire proxy. `mongodb://` and `mongodb+srv://` speak MongoDB OP_MSG and forward commands with the official Rust MongoDB driver.
-
-### PostgreSQL
-
-```
-[ App / Backend ] ---> [ PostgreSQL Wire Protocol ] ---> [ Redis2Mongo Proxy ] ---> [ PostgreSQL Database ]
-                                                                |
-                                                      Sub-millisecond Hits
-                                                       (5M+ ops/sec memory)
-```
-
-1. **Zero Code Changes**: Connect with any standard PostgreSQL driver (`psycopg2`, `node-postgres`, `asyncpg`, GORM, Diesel).
-2. **Table-Aware Invalidation**: Whenever a transaction commits writes (`INSERT`, `UPDATE`, `DELETE`, `DDL`) to a table (e.g., `orders`), all cached queries that touch `orders` are automatically invalidated in real-time.
-3. **Prepared Statements**: Parameterized queries and statement fingerprints are fully cached across connections.
-
-```bash
-fyro_db \
-  --db-upstream 'postgres://user:password@127.0.0.1:5432/app' \
-  --db-port 6432
-```
-
-Clients connect to `127.0.0.1:6432` with a normal PostgreSQL driver.
+Redis2Mongo sits in front of MongoDB Atlas. `--db-upstream` accepts `mongodb://` and `mongodb+srv://`. The proxy speaks OP_MSG and forwards commands with the official Rust MongoDB driver.
 
 ### MongoDB Atlas
 
@@ -326,8 +302,6 @@ Measured on a standard modern x86-64 machine (6-core Intel i5-11400H / 12 worker
 | **INCR** | **202,839 req/s** | 0.127 ms | 0.295 ms |
 | **MSET (10 keys)** | **206,185 req/s** | 0.135 ms | 0.325 ms |
 
-*Detailed benchmark methodologies, reproduction scripts, and comparisons are available on our [Documentation Benchmarks Page](https://fyrodb.vercel.app/docs/benchmarks).*
-
 ---
 
 ## ⚙️ Configuration Reference
@@ -351,7 +325,6 @@ All configuration options can be passed via command-line arguments or environmen
 
 ## 📚 Documentation & Community
 
-- **Official Website & Documentation**: [https://fyrodb.vercel.app](https://fyrodb.vercel.app)
 - **Architecture Overview**: [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Release Changelog**: [CHANGELOG.md](CHANGELOG.md)
 - **Bug Reports & Issues**: [GitHub Issues](https://github.com/7erry/Redis2Mongo/issues)

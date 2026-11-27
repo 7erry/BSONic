@@ -2,7 +2,7 @@
 
 Thank you for your interest in contributing to FyroDB! 🎉
 
-FyroDB is a high-performance system combining two engines: a Redis-compatible in-memory key-value store (RESP2/RESP3) and a PostgreSQL query caching proxy (full wire protocol). Both run in the same Rust binary. Performance, low latency, safe concurrency, and minimal resource footprints are core project goals.
+FyroDB is a high-performance system combining two engines: a Redis-compatible in-memory key-value store (RESP2/RESP3) and a MongoDB OP_MSG cache proxy. Both run in the same Rust binary. Performance, low latency, safe concurrency, and minimal resource footprints are core project goals.
 
 Please review this guide before submitting issues or pull requests.
 
@@ -186,17 +186,14 @@ When adding or expanding Redis commands:
 
 ### Working on the DB Cache Proxy
 
-The proxy lives entirely in `crates/fyro-dbcache/`. Key files:
+The proxy lives in `crates/fyro-dbcache/src/mongo/`. Key files:
 
-- `src/proxy/mio_worker.rs` — the mio event loop: `ReadBuf`/`WriteBuf`, `ProxyConn` state machine, `BlockingPool`, `run_proxy_worker()`
-- `src/proxy/session.rs` — upstream connection handling and `handle_sync` with `flush_out_batched`
-- `src/cache/encoded.rs` — PostgreSQL wire-format cache hit serving
-- `src/query.rs` — SQL fingerprinting and table extraction
+- `proxy.rs` — OP_MSG accept loop, SCRAM, find cache, write invalidation
+- `backend.rs` — Atlas client and in-memory backend
+- `wire.rs` — OP_MSG framing
+- `scram.rs` — SCRAM-SHA-256
 
-Guidelines:
-- Cache-hit traffic must stay inline inside the mio event loop — never hand a hit to the blocking pool.
-- `flush_out_batched` in `session.rs` must coalesce writes up to `RELAY_FLUSH_BYTES` (32KB) — do not replace it with a direct `flush_out()` call on any hot path.
-- Tests live in `tests/dbcache_proxy_e2e.rs`. Tests that use pre-stored cache entries must use `start_with(DbProxyMode::Dual, None)` (no upstream) so `context_hash = 0` and fingerprints match stored entries.
+`cargo test -p fyro-dbcache --lib` covers the wire codec, SCRAM vector, and the in-memory proxy.
 - Extended-protocol tests: do not call `read_until_ready()` after `client.parse()` — `ParseComplete` coalesces with the first `Sync` response.
 
 ### Binary Size Discipline

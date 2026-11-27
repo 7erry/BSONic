@@ -61,21 +61,6 @@ For embedded vector load, parallel KNN, the hot-key workload and the producer/co
 
 </details>
 
-<details className="benchmark-details">
-<summary>PostgreSQL cache-path smoke results</summary>
-
-The smoke benchmark uses two cache workers or two TCP clients and reduced iteration counts. These short runs are sensitive to host activity.
-
-| Path | Median ops/s |
-| --- | ---: |
-| In-memory cache lookup | 33.40M |
-| Encoded cache lookup | 37.58M |
-| JOIN parse + cache lookup | 26.69M |
-| Extended protocol TCP | 1.45M |
-| Simple query TCP | 1.75M |
-
-</details>
-
 ### Correctness checks
 
 The same source tree passed 836 Rust workspace tests, with three performance probes ignored. All six native end-to-end suites passed. With 12 workers, Lua and MULTI/EXEC each preserved the 64,000 balance with zero inconsistent snapshots, and WATCH accounted for every committed update. Binary values through 1 MiB survived restart.
@@ -88,7 +73,6 @@ Run from the repository root on a host with twelve logical CPUs. The TCP measure
 cargo build --release --locked --bin fyro_db
 FYRODB_BIND=127.0.0.1 FYRODB_WORKERS=12 ./scripts/bench_local.sh -m all -json tcp.json
 FYRODB_WORKERS=12 cargo bench --locked --bench without_tcp -- all --json embedded.json
-cargo bench --locked --bench pg_cache_bench -- --smoke
 ```
 
 Save each round under a separate filename to retain its samples. To reproduce the repeated-key run from this checkout, save the linked driver as `examples/repeated_get.rs` and run `cargo run --locked --profile bench --example repeated_get`. [Per-run measurements and operation counts](/benchmarks/2026-11-19/results.json) · [Repeated-key driver](/benchmarks/2026-11-19/repeated_get.rs)
@@ -190,7 +174,7 @@ Six independent processes, each running the unmodified official client without c
 - **Independent memtier cross-check:** an earlier 64 B probe used four threads, sixteen clients per thread, pipeline 64, a one-million-key random workload and five-second GET/SET windows. It has one measured attempt per command/build and is a smoke cross-check, not a statistically established current speedup.
 - **Direct Rust engine:** `without_tcp` removes sockets and client parsing. Batched APIs may credit equivalent logical operations. Its ops/s and inverse-throughput ns/op are not TCP request/reply rates or measured latency percentiles. Earlier direct and stable campaigns are listed in the downloadable campaign index.
 - **Custom RESP and hot-key clients:** used for targeted copying, concurrency, aliasing and capacity diagnostics; they are labeled separately from the standard client.
-- **Latency, memory, ANN and proxy modes:** the Go client supplies `lat`, `mem`, `ann`, `vec` and `pgcache` modes. These are supported measurement tools; the archived KV campaign measured throughput separately from ANN recall, open-loop latency and PostgreSQL performance. Historical vector/proxy figures remain historical.
+- **Latency, memory, ANN and proxy modes:** the Go client supplies `lat`, `mem`, `ann`, and `vec` modes. These are supported measurement tools; the archived KV campaign measured throughput separately from ANN recall and open-loop latency. Historical vector figures remain historical.
 - **Hardware counters:** instruction, cache and locked-access diagnostics investigate mechanisms. They do not establish end-to-end server throughput on their own.
 
 

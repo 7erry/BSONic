@@ -14,7 +14,7 @@ Redis2Mongo combines seven key architectural decisions:
 4. **Batched writes & run coalescing** — all epoll events processed before flushing responses; `try_fast_tail` parses write runs directly into stack arrays
 5. **Compact, adaptive storage** — inline keys and values, right-sized shard memory, compact collection encodings, and background memory reclamation
 6. **Embedded Lua 5.4 scripting** — Redis-compatible runtime with SHA1 chunk caching, re-entrant in-process command execution, and generational GC
-7. **In-process L1 DB Cache routing** — direct memory query routing between PostgreSQL proxy and KV store, completely bypassing loopback network hops
+7. **MongoDB OP_MSG cache proxy** — `find` results cached in front of Atlas and dropped when that collection is written
 
 ## Data Flow
 
@@ -152,14 +152,9 @@ Redis2Mongo embeds a full Redis-compatible Lua 5.4 scripting runtime powered by 
 - **Generational GC & memory limits**: Isolated script state with generational garbage collection prevents memory growth across long sessions
 - **Zero-allocation conversions**: Direct streaming between Lua primitives and RESP protocol frames
 
-## DB Cache Proxy & In-Process L1 Routing
+## DB Cache Proxy
 
-The PostgreSQL caching proxy sits in front of upstream PostgreSQL instances while sharing memory with the KV engine:
-
-- **In-process L1 routing**: Query cache hits resolve directly from shared memory structures (`L1Cache`), bypassing TCP network hops
-- **8-slot hot query cache**: Bypasses hash and normalization logic on hot repeated queries within active connections
-- **Zero-allocation parameter parsing**: Decodes extended protocol parameters directly from wire slices
-- **mio worker event loop**: N worker threads multiplex client connections with coalesced batch flushing (`flush_out_batched`)
+The MongoDB cache proxy speaks OP_MSG in front of Atlas. `find` results are cached by namespace and query shape. `insert`, `update`, and `delete` drop that namespace's cache. The listener runs on its own thread beside the KV workers.
 
 ## Vector and Full-Text Search
 

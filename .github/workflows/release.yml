@@ -49,7 +49,6 @@ jobs:
             org.opencontainers.image.description=Blazing fast Redis-compatible in-memory KV store and DB cache proxy
             org.opencontainers.image.url=https://hub.docker.com/r/rana718/fyrodb
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.documentation=https://fyro-db.vercel.app/docs
 
       - uses: docker/build-push-action@v6
         with:

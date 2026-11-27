@@ -6,8 +6,6 @@ import "./globals.css";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 
-const BASE_URL = "https://fyrodb.vercel.app";
-
 const description = "Redis2Mongo is a Redis-compatible in-memory database written in Rust, with a MongoDB Atlas OP_MSG cache proxy. Explore setup guides, commands, and measured GET and SET throughput.";
 
 export const metadata: Metadata = {
@@ -29,7 +27,6 @@ export const metadata: Metadata = {
       "Redis replacement",
       "in-memory cache Rust",
    ],
-   metadataBase: new URL(BASE_URL),
    alternates: {
       canonical: "/",
    },
@@ -46,13 +43,12 @@ export const metadata: Metadata = {
    },
    openGraph: {
       type: "website",
-      url: BASE_URL,
       siteName: "Redis2Mongo",
       title: "Redis2Mongo — Redis-compatible database and MongoDB Atlas cache proxy",
       description,
       images: [
          {
-            url: `${BASE_URL}/logo.png`,
+            url: "/logo.png",
             width: 512,
             height: 512,
             alt: "Redis2Mongo Logo",
@@ -64,7 +60,7 @@ export const metadata: Metadata = {
       card: "summary_large_image",
       title: "Redis2Mongo — Redis-compatible database and MongoDB Atlas cache proxy",
       description,
-      images: [`${BASE_URL}/logo.png`],
+      images: ["/logo.png"],
    },
    icons: {
       icon: "/logo.png",

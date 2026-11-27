@@ -106,7 +106,7 @@ volumes:
 
 ## Docker Compose with DB Cache Proxy
 
-Point your app at Redis2Mongo's proxy port instead of directly at PostgreSQL. The first query for each pattern goes to Postgres; every subsequent identical query is served from memory — no database involved.
+Point the MongoDB driver at Redis2Mongo. `find` results are cached until a write to that collection.
 
 ```yaml
 services:
@@ -114,66 +114,26 @@ services:
     build: .
     depends_on:
       - fyrodb
-      - postgres
     environment:
-      # KV / Redis-compatible port for sessions, queues, rate limits
       REDIS_URL: redis://fyrodb:8000
-      # Proxy port — identical PostgreSQL wire protocol, cached automatically
-      DATABASE_URL: postgres://appuser:secret@fyrodb:5432/mydb
+      MONGODB_URI: mongodb://user:password@fyrodb:27017
 
-  fyrodb:
-    image: rana718/fyrodb:latest
-    ports:
-      - "8000:8000"    # KV / Redis-compatible
-      - "5432:5432"    # DB Cache Proxy (PostgreSQL wire protocol)
-    environment:
-      # KV engine
-      FYRODB_PORT: "8000"
-      FYRODB_MAX_KEYS: "5000000"
-      FYRODB_RDB_PATH: /data/fyrodb.rdb
-      # DB Cache Proxy
-      FYRODB_PROXY_ENABLED: "true"
-      FYRODB_PROXY_PORT: "5432"
-      FYRODB_PROXY_UPSTREAM_URL: postgres://appuser:secret@postgres:5432/mydb
-      FYRODB_PROXY_CACHE_TTL_MS: "30000"
-      FYRODB_PROXY_TRUST_AUTH: "true"
-    volumes:
-      - fyrodb-data:/data
-    restart: unless-stopped
-
-  postgres:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: secret
-      POSTGRES_DB: mydb
-    volumes:
-      - pg-data:/var/lib/postgresql/data
-
-volumes:
-  fyrodb-data:
-  pg-data:
-```
-
-Your app's `DATABASE_URL` changes from `postgres://appuser:secret@postgres:5432/mydb` to `postgres://appuser:secret@fyrodb:5432/mydb`. That is the entire migration — no code changes.
-
-## Cache-Only Mode (no upstream)
-
-Use this when your application pre-warms the cache at startup and you want cache misses to be explicit errors rather than slow upstream fallbacks:
-
-```yaml
-services:
   fyrodb:
     image: rana718/fyrodb:latest
     ports:
       - "8000:8000"
-      - "5432:5432"
+      - "27017:27017"
     environment:
-      FYRODB_PROXY_ENABLED: "true"
-      FYRODB_PROXY_PORT: "5432"
-      FYRODB_PROXY_MODE: "cache-only"
-      FYRODB_PROXY_TRUST_AUTH: "true"
-      FYRODB_PROXY_CACHE_TTL_MS: "0"   # never expire — app controls invalidation
+      FYRODB_PORT: "8000"
+      FYRODB_RDB_PATH: /data/fyrodb.rdb
+      FYRODB_PROXY_PORT: "27017"
+      FYRODB_PROXY_UPSTREAM_URL: mongodb+srv://user:password@cluster.example.mongodb.net/
+    volumes:
+      - fyrodb-data:/data
+    restart: unless-stopped
+
+volumes:
+  fyrodb-data:
 ```
 
 ## Custom Port (Redis-compatible 6379)
@@ -222,8 +182,6 @@ Both engines respond to standard health probes:
 healthcheck:
   # KV engine
   test: ["CMD", "redis-cli", "-p", "8000", "PING"]
-  # Or proxy engine (requires psql or pg_isready in the image)
-  # test: ["CMD", "pg_isready", "-h", "localhost", "-p", "5432"]
   interval: 10s
   timeout: 5s
   retries: 3
