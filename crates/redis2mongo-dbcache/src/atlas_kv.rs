@@ -8,13 +8,29 @@ const KINDS: &[&str] = &[
    "string", "list", "hash", "set", "zset", "bitmap", "stream", "hll", "geo", "json",
 ];
 
+static CLI_UPSTREAM: OnceLock<String> = OnceLock::new();
+
+pub fn is_mirror_uri(uri: &str) -> bool {
+   uri.starts_with("mongodb://") || uri.starts_with("mongodb+srv://")
+}
+
+/// `--db-upstream` is the switch operators pass. The mirror reads the same URI.
+pub fn install_cli_upstream(uri: &str) {
+   if is_mirror_uri(uri) {
+      let _ = CLI_UPSTREAM.set(uri.to_string());
+   }
+}
+
+fn upstream_uri() -> Option<String> {
+   match env::var("REDIS2MONGO_DB_UPSTREAM") {
+      Ok(uri) if !uri.is_empty() => Some(uri),
+      _ => CLI_UPSTREAM.get().cloned(),
+   }
+}
+
 pub fn enabled() -> bool {
    static ON: OnceLock<bool> = OnceLock::new();
-   *ON.get_or_init(|| {
-      env::var("REDIS2MONGO_DB_UPSTREAM")
-         .ok()
-         .is_some_and(|uri| uri.starts_with("mongodb://") || uri.starts_with("mongodb+srv://"))
-   })
+   *ON.get_or_init(|| upstream_uri().as_deref().is_some_and(is_mirror_uri))
 }
 
 pub fn collection_name(kind: &str) -> String {
@@ -32,7 +48,7 @@ fn client() -> Result<Client, String> {
    if let Some(existing) = guard.clone() {
       return Ok(existing);
    }
-   let uri = env::var("REDIS2MONGO_DB_UPSTREAM").map_err(|err| err.to_string())?;
+   let uri = upstream_uri().ok_or_else(|| "atlas upstream is unset".to_string())?;
    let connected = Client::with_uri_str(&uri).map_err(|err| err.to_string())?;
    *guard = Some(connected.clone());
    Ok(connected)
@@ -62,6 +78,29 @@ pub fn delete_key(key: &str) -> Result<(), String> {
    Ok(())
 }
 
+pub fn upsert_at(
+   database: &str,
+   collection: &str,
+   kind: &str,
+   key: &str,
+   payload: &str,
+) -> Result<(), String> {
+   let collection = client()?
+      .database(database)
+      .collection::<Document>(collection);
+   let body = doc! { "_id": key, "type": kind, "payload": payload };
+   collection
+      .replace_one(doc! { "_id": key }, body)
+      .upsert(true)
+      .run()
+      .map_err(|err| err.to_string())?;
+   Ok(())
+}
+
+pub fn find_string_payload(key: &str) -> Result<Option<String>, String> {
+   Ok(find_payload(&database_name(), &collection_name("string"), key)?.map(|(_, payload)| payload))
+}
+
 /// Returns `(type, payload)` for a document this process wrote.
 pub fn find_payload(database: &str, collection: &str, key: &str) -> Result<Option<(String, String)>, String> {
    let found = client()?
@@ -76,4 +115,17 @@ pub fn find_payload(database: &str, collection: &str, key: &str) -> Result<Optio
    let type_name = doc.get_str("type").unwrap_or("").to_string();
    let payload = doc.get_str("payload").unwrap_or("").to_string();
    Ok(Some((type_name, payload)))
+}
+
+#[cfg(test)]
+mod tests {
+   use super::is_mirror_uri;
+
+   #[test]
+   fn mirror_follows_mongodb_uris_only() {
+      assert!(is_mirror_uri("mongodb://localhost:27017"));
+      assert!(is_mirror_uri("mongodb+srv://cluster.example.net/"));
+      assert!(!is_mirror_uri("redis://127.0.0.1"));
+      assert!(!is_mirror_uri(""));
+   }
 }

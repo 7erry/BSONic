@@ -318,6 +318,7 @@ impl Config {
                   }
                   dbcache.enabled = true;
                   dbcache.upstream_addr = Some(uri.clone());
+                  redis2mongo_dbcache::atlas_kv::install_cli_upstream(uri);
                } else {
                   eprintln!(
                      "redis2mongo: --db-upstream only accepts mongodb:// or mongodb+srv:// URIs"

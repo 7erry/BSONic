@@ -34,21 +34,39 @@ impl Drop for KindGuard {
 }
 
 fn kind_of(command: &[u8]) -> &'static str {
-   if command.eq_ignore_ascii_case(b"SETBIT") {
+   if command.eq_ignore_ascii_case(b"SETBIT")
+      || command.eq_ignore_ascii_case(b"BITOP")
+      || command.eq_ignore_ascii_case(b"BITFIELD")
+   {
       "bitmap"
    } else if command.eq_ignore_ascii_case(b"PFADD") || command.eq_ignore_ascii_case(b"PFMERGE") {
       "hll"
-   } else if command.eq_ignore_ascii_case(b"GEOADD") {
+   } else if command.eq_ignore_ascii_case(b"GEOADD") || command.eq_ignore_ascii_case(b"GEOSEARCHSTORE") {
       "geo"
    } else if command.eq_ignore_ascii_case(b"JSON.SET")
       || command.eq_ignore_ascii_case(b"JSON.DEL")
+      || command.eq_ignore_ascii_case(b"JSON.FORGET")
+      || command.eq_ignore_ascii_case(b"JSON.NUMINCRBY")
+      || command.eq_ignore_ascii_case(b"JSON.NUMMULTBY")
+      || command.eq_ignore_ascii_case(b"JSON.STRAPPEND")
       || command.eq_ignore_ascii_case(b"JSON.ARRAPPEND")
+      || command.eq_ignore_ascii_case(b"JSON.ARRINSERT")
+      || command.eq_ignore_ascii_case(b"JSON.ARRPOP")
+      || command.eq_ignore_ascii_case(b"JSON.ARRTRIM")
+      || command.eq_ignore_ascii_case(b"JSON.TOGGLE")
+      || command.eq_ignore_ascii_case(b"JSON.CLEAR")
    {
       "json"
    } else if command.eq_ignore_ascii_case(b"LPUSH")
       || command.eq_ignore_ascii_case(b"RPUSH")
       || command.eq_ignore_ascii_case(b"LPOP")
       || command.eq_ignore_ascii_case(b"RPOP")
+      || command.eq_ignore_ascii_case(b"LSET")
+      || command.eq_ignore_ascii_case(b"LTRIM")
+      || command.eq_ignore_ascii_case(b"LREM")
+      || command.eq_ignore_ascii_case(b"LINSERT")
+      || command.eq_ignore_ascii_case(b"LMOVE")
+      || command.eq_ignore_ascii_case(b"RPOPLPUSH")
    {
       "list"
    } else if command.eq_ignore_ascii_case(b"HSET") || command.eq_ignore_ascii_case(b"HMSET") {
@@ -57,7 +75,14 @@ fn kind_of(command: &[u8]) -> &'static str {
       "set"
    } else if command.eq_ignore_ascii_case(b"ZADD") || command.eq_ignore_ascii_case(b"ZREM") {
       "zset"
-   } else if command.eq_ignore_ascii_case(b"XADD") || command.eq_ignore_ascii_case(b"XDEL") {
+   } else if command.eq_ignore_ascii_case(b"XADD")
+      || command.eq_ignore_ascii_case(b"XDEL")
+      || command.eq_ignore_ascii_case(b"XTRIM")
+      || command.eq_ignore_ascii_case(b"XGROUP")
+      || command.eq_ignore_ascii_case(b"XACK")
+      || command.eq_ignore_ascii_case(b"XCLAIM")
+      || command.eq_ignore_ascii_case(b"XAUTOCLAIM")
+   {
       "stream"
    } else if command.eq_ignore_ascii_case(b"SET")
       || command.eq_ignore_ascii_case(b"SETNX")
@@ -69,6 +94,29 @@ fn kind_of(command: &[u8]) -> &'static str {
    } else {
       ""
    }
+}
+
+/// Memory miss: return the Atlas string document's `payload.value`.
+pub fn write_string(key: &[u8], out: &mut Vec<u8>) -> bool {
+   if !enabled() {
+      return false;
+   }
+   let Ok(key) = std::str::from_utf8(key) else {
+      return false;
+   };
+   let Ok(Some(payload)) = atlas_kv::find_string_payload(key) else {
+      return false;
+   };
+   let Some(value) = string_from_payload(&payload) else {
+      return false;
+   };
+   crate::utils::resp::write_bulk(out, &value);
+   true
+}
+
+pub(crate) fn string_from_payload(payload: &str) -> Option<String> {
+   let parsed = serde_json::from_str::<Value>(payload).ok()?;
+   parsed.get("value")?.as_str().map(str::to_owned)
 }
 
 pub fn sync_key(store: &Store, key: &[u8]) {
@@ -175,6 +223,17 @@ fn encode(value: &Redis2Mongo, hinted: &str) -> (String, String) {
    };
    let kind = if hinted.is_empty() { kind } else { hinted };
    (kind.to_string(), payload.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+   use super::string_from_payload;
+
+   #[test]
+   fn string_payload_value_field() {
+      assert_eq!(string_from_payload(r#"{"value":"world"}"#).as_deref(), Some("world"));
+      assert_eq!(string_from_payload(r#"{"bytes_hex":"00"}"#), None);
+   }
 }
 
 fn is_hll(bytes: &[u8]) -> bool {

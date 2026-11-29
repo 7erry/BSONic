@@ -327,11 +327,11 @@ fn mutation_key_index(command: &[u8]) -> Option<usize> {
       (9, b'R') if command.eq_ignore_ascii_case(b"RPOPLPUSH") => return None,
       (4, b'C') if command.eq_ignore_ascii_case(b"COPY") => return None,
       (5, b'B') if command.eq_ignore_ascii_case(b"BITOP") => return None,
-      (12, b'S') if command.eq_ignore_ascii_case(b"SUNIONSTORE") => return Some(1),
-      (12, b'S') if command.eq_ignore_ascii_case(b"SINTERSTORE") => return Some(1),
+      (11, b'S') if command.eq_ignore_ascii_case(b"SUNIONSTORE") => return Some(1),
+      (11, b'S') if command.eq_ignore_ascii_case(b"SINTERSTORE") => return Some(1),
       (10, b'S') if command.eq_ignore_ascii_case(b"SDIFFSTORE") => return Some(1),
-      (12, b'Z') if command.eq_ignore_ascii_case(b"ZUNIONSTORE") => return Some(1),
-      (12, b'Z') if command.eq_ignore_ascii_case(b"ZINTERSTORE") => return Some(1),
+      (11, b'Z') if command.eq_ignore_ascii_case(b"ZUNIONSTORE") => return Some(1),
+      (11, b'Z') if command.eq_ignore_ascii_case(b"ZINTERSTORE") => return Some(1),
       (10, b'Z') if command.eq_ignore_ascii_case(b"ZDIFFSTORE") => return Some(1),
       (7, b'P') if command.eq_ignore_ascii_case(b"PFMERGE") => return Some(1),
       (14, b'G') if command.eq_ignore_ascii_case(b"GEOSEARCHSTORE") => return Some(1),
@@ -350,7 +350,10 @@ fn mutation_key_index(command: &[u8]) -> Option<usize> {
             || command.eq_ignore_ascii_case(b"SADD")
             || command.eq_ignore_ascii_case(b"SREM")
             || command.eq_ignore_ascii_case(b"SPOP")
+            || command.eq_ignore_ascii_case(b"SETRANGE")
       }
+      b'U' => command.eq_ignore_ascii_case(b"UNLINK"),
+      b'B' => command.eq_ignore_ascii_case(b"BITFIELD"),
       b'G' => {
          command.eq_ignore_ascii_case(b"GETDEL")
             || command.eq_ignore_ascii_case(b"GETSET")
@@ -386,6 +389,7 @@ fn mutation_key_index(command: &[u8]) -> Option<usize> {
          command.eq_ignore_ascii_case(b"ZADD")
             || command.eq_ignore_ascii_case(b"ZREM")
             || command.eq_ignore_ascii_case(b"ZINCRBY")
+            || command.eq_ignore_ascii_case(b"ZRANGESTORE")
             || command.eq_ignore_ascii_case(b"ZPOPMIN")
             || command.eq_ignore_ascii_case(b"ZPOPMAX")
       }
@@ -401,6 +405,7 @@ fn mutation_key_index(command: &[u8]) -> Option<usize> {
             || command.eq_ignore_ascii_case(b"JSON.ARRTRIM")
             || command.eq_ignore_ascii_case(b"JSON.TOGGLE")
             || command.eq_ignore_ascii_case(b"JSON.CLEAR")
+            || command.eq_ignore_ascii_case(b"JSON.FORGET")
       }
       b'X' => {
          command.eq_ignore_ascii_case(b"XADD")

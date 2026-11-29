@@ -275,7 +275,7 @@ Point the application driver at `mongodb://user:password@127.0.0.1:27017`.
 
 ### Redis types mirrored to Atlas
 
-When `REDIS2MONGO_DB_UPSTREAM` is a `mongodb://` or `mongodb+srv://` URI, successful writes are upserted into MongoDB and `DEL` removes them. The password stays in the environment. It is not written to the repo.
+When `REDIS2MONGO_DB_UPSTREAM` or `--db-upstream` is a `mongodb://` or `mongodb+srv://` URI, successful writes are upserted into MongoDB and `DEL` removes them. The password stays in the environment or on the process command line. It is not written to the repo.
 
 | Variable | Default | Role |
 | :--- | :--- | :--- |
@@ -283,28 +283,30 @@ When `REDIS2MONGO_DB_UPSTREAM` is a `mongodb://` or `mongodb+srv://` URI, succes
 | `REDIS2MONGO_ATLAS_DB` | `redis2mongo` | Database that receives mirrored keys |
 | `REDIS2MONGO_ATLAS_COLLECTION_PREFIX` | *empty* | Prefix for the per-type collections below |
 
-Each document is `{_id: redis key, type, payload}`. `payload` is JSON. Bitmaps and HyperLogLog registers are hex in that JSON because Redis stores them as byte strings. Geospatial points are stored as longitude and latitude decoded from the sorted-set geohash.
+Each document is `{_id: redis key, type, payload}`. `payload` is JSON. `GET` of a key that is not in memory reads `{prefix}string` and returns `payload.value` when that field is a string. Bitmaps and HyperLogLog registers are hex in that JSON because Redis stores them as byte strings. Geospatial points are stored as longitude and latitude decoded from the sorted-set geohash.
 
-| Redis type | Commands exercised | Collection |
+| Redis type | Commands the suite drives with `/opt/homebrew/bin/redis-cli` (Redis 8.12) | Collection |
 | :--- | :--- | :--- |
-| string | `SET` / `GET` | `{prefix}string` |
-| list | `LPUSH` / `LRANGE` | `{prefix}list` |
-| hash | `HSET` / `HGET` | `{prefix}hash` |
-| set | `SADD` / `SISMEMBER` | `{prefix}set` |
-| sorted set | `ZADD` / `ZSCORE` | `{prefix}zset` |
-| bitmap | `SETBIT` / `GETBIT` | `{prefix}bitmap` |
-| stream | `XADD` / `XRANGE` | `{prefix}stream` |
-| HyperLogLog | `PFADD` / `PFCOUNT` | `{prefix}hll` |
-| geospatial | `GEOADD` / `GEOPOS` | `{prefix}geo` |
-| JSON | `JSON.SET` / `JSON.GET` | `{prefix}json` |
+| string | `SET`, `GET`, `APPEND`, `STRLEN`, `GETRANGE`, `SETRANGE`, `INCR`, `INCRBY`, `DECR`, `DECRBY`, `INCRBYFLOAT`, `SETNX`, `MSET`, `MGET`, `GETSET`, `SETEX`, `PSETEX`, `TTL`, `PERSIST`, `EXPIRE`, `PEXPIRE`, `GETEX`, `TYPE`, `EXISTS`, `GETDEL` | `{prefix}string` |
+| list | `LPUSH`, `RPUSH`, `LRANGE`, `LLEN`, `LINDEX`, `LSET`, `LINSERT`, `LREM`, `LTRIM`, `LPOS`, `LMOVE`, `RPOPLPUSH`, `LPOP`, `RPOP` | `{prefix}list` |
+| hash | `HSET`, `HGET`, `HSETNX`, `HMSET`, `HMGET`, `HGETALL`, `HEXISTS`, `HLEN`, `HKEYS`, `HVALS`, `HINCRBY`, `HINCRBYFLOAT`, `HRANDFIELD`, `HSCAN`, `HDEL` | `{prefix}hash` |
+| set | `SADD`, `SISMEMBER`, `SMISMEMBER`, `SMEMBERS`, `SCARD`, `SMOVE`, `SUNIONSTORE`, `SINTERSTORE`, `SDIFFSTORE`, `SUNION`, `SINTER`, `SDIFF`, `SINTERCARD`, `SRANDMEMBER`, `SSCAN`, `SPOP`, `SREM` | `{prefix}set` |
+| sorted set | `ZADD`, `ZSCORE`, `ZMSCORE`, `ZRANK`, `ZREVRANK`, `ZCARD`, `ZCOUNT`, `ZINCRBY`, `ZRANGE`, `ZREVRANGE`, `ZRANGEBYSCORE`, `ZREVRANGEBYSCORE`, `ZRANGESTORE`, `ZUNIONSTORE`, `ZINTERSTORE`, `ZDIFFSTORE`, `ZUNION`, `ZINTER`, `ZDIFF`, `ZRANDMEMBER`, `ZSCAN`, `ZPOPMIN`, `ZPOPMAX`, `ZREM`, `ZLEXCOUNT`, `ZRANGEBYLEX` | `{prefix}zset` |
+| bitmap | `SETBIT`, `GETBIT`, `BITCOUNT`, `BITPOS`, `BITOP`, `BITFIELD` | `{prefix}bitmap` |
+| stream | `XADD`, `XRANGE`, `XLEN`, `XREVRANGE`, `XREAD`, `XDEL`, `XTRIM` | `{prefix}stream` |
+| HyperLogLog | `PFADD`, `PFCOUNT`, `PFMERGE` | `{prefix}hll` |
+| geospatial | `GEOADD`, `GEOPOS`, `GEODIST`, `GEOHASH`, `GEOSEARCH`, `GEOSEARCHSTORE` | `{prefix}geo` |
+| JSON | `JSON.SET`, `JSON.GET`, `JSON.TYPE`, `JSON.NUMINCRBY`, `JSON.NUMMULTBY`, `JSON.STRAPPEND`, `JSON.STRLEN`, `JSON.ARRAPPEND`, `JSON.ARRINSERT`, `JSON.ARRLEN`, `JSON.ARRINDEX`, `JSON.ARRPOP`, `JSON.ARRTRIM`, `JSON.TOGGLE`, `JSON.OBJKEYS`, `JSON.OBJLEN`, `JSON.MGET`, `JSON.RESP`, `JSON.CLEAR`, `JSON.DEL`, `JSON.FORGET` | `{prefix}json` |
 
-The integration test talks to the server with `redis-cli` (Homebrew package `redis`) and reads those collections back with the MongoDB driver. It only deletes the keys it created. With the prefix `redis2mongo_test_` the collections are `redis2mongo_test_string`, `redis2mongo_test_list`, `redis2mongo_test_hash`, `redis2mongo_test_set`, `redis2mongo_test_zset`, `redis2mongo_test_bitmap`, `redis2mongo_test_stream`, `redis2mongo_test_hll`, `redis2mongo_test_geo`, and `redis2mongo_test_json`.
+Each write is checked with a redis-cli read and with the MongoDB driver (`{_id`, `type`, `payload}`). `GET` of a string that was inserted only in Atlas, not with `SET`, returns `payload.value`. A second test starts the server with `--db-upstream` and without `REDIS2MONGO_DB_UPSTREAM` and checks `SET` / `GET`.
+
+The suite does not call commands that would block the client: `BLPOP`, `BRPOP`, `BLMOVE`, `BZPOPMIN`, `BZPOPMAX`. It does not drive stream consumer groups (`XGROUP`, `XACK`, `XINFO`, `XPENDING`, `XCLAIM`, `XAUTOCLAIM`, `XREADGROUP`). It does not cover pub/sub, `MULTI`/`EXEC`, `EVAL`, `FT.*`, or key admin that is not one of the types above (`RENAME`, `COPY`, `UNLINK`, `SCAN`, `SORT`, `LCS`).
+
+With the prefix `redis2mongo_test_` the collections are `redis2mongo_test_string`, `redis2mongo_test_list`, `redis2mongo_test_hash`, `redis2mongo_test_set`, `redis2mongo_test_zset`, `redis2mongo_test_bitmap`, `redis2mongo_test_stream`, `redis2mongo_test_hll`, `redis2mongo_test_geo`, and `redis2mongo_test_json` in database `redis2mongo`. An empty prefix uses `string`, `list`, and the other names with no prefix. The test deletes only the keys it created.
 
 ```bash
 brew install redis
 export REDIS2MONGO_DB_UPSTREAM='mongodb+srv://user:password@cluster.example.mongodb.net/'
-export REDIS2MONGO_ATLAS_DB=redis2mongo
-export REDIS2MONGO_ATLAS_COLLECTION_PREFIX=redis2mongo_test_
 cargo test --test atlas_redis_types -- --test-threads=1
 ```
 

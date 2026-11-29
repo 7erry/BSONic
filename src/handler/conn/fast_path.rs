@@ -247,7 +247,10 @@ fn dispatch_get_one<const STREAM_IO: bool>(
       }
    }
    let Some(read) = store.data.read_pinned_bytes(key, pin) else {
-      return crate::utils::resp::write_nil(&mut conn.parser.wbuf);
+      if !crate::storage::atlas_mirror::write_string(key, &mut conn.parser.wbuf) {
+         crate::utils::resp::write_nil(&mut conn.parser.wbuf);
+      }
+      return;
    };
    if read.is_expired() {
       drop(read);

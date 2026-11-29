@@ -170,7 +170,9 @@ pub fn psetex(parts: &[&str], store: &Store, out: &mut Vec<u8>) {
 pub fn get(parts: &[&str], store: &Store, out: &mut Vec<u8>) {
    match parts {
       [_, key] => {
-         if !store.get_to_buf(key, out) {
+         if !store.get_to_buf(key, out)
+            && !crate::storage::atlas_mirror::write_string(key.as_bytes(), out)
+         {
             resp::write_nil(out);
          }
       }
