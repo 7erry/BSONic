@@ -1,3 +1,4 @@
+pub mod atlas_kv;
 pub mod cache;
 pub mod config;
 pub mod mongo;

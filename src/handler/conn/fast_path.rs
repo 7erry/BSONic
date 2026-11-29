@@ -1124,6 +1124,7 @@ pub(super) fn dispatch_raw(conn: &mut Conn<'_>, raw: &[(*const u8, usize)]) {
 
    let cmd_len = raw[0].1;
    let cmd: &[u8] = unsafe { part_bytes(raw[0]) };
+   let _atlas_cmd = crate::storage::atlas_mirror::CommandKind::set(cmd);
    let id = cmd_id(cmd);
 
    if is_null_store() {
@@ -1200,6 +1201,9 @@ pub(super) fn dispatch_raw(conn: &mut Conn<'_>, raw: &[(*const u8, usize)]) {
          CmdId::Del if raw.len() == 2 => {
             let key = unsafe { part_bytes(raw[1]) };
             crate::utils::resp::write_boolean(&mut conn.parser.wbuf, conn.store.del_bytes(key));
+            if conn.store.has_replication() {
+               conn.store.record_current_value_bytes(key);
+            }
             return;
          }
          CmdId::Hget if raw.len() == 3 => {

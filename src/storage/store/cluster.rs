@@ -38,7 +38,9 @@ impl Store {
 
    #[inline(always)]
    pub fn has_replication(&self) -> bool {
-      self.replication.is_some() || crate::storage::persistence::aof::enabled()
+      self.replication.is_some()
+         || crate::storage::persistence::aof::enabled()
+         || crate::storage::atlas_mirror::enabled()
    }
 
    /// Log `key`'s current state to the AOF and the replication log.
@@ -57,6 +59,9 @@ impl Store {
    /// Per key, log order therefore matches apply order and the last record is
    /// the key's latest state, so replay and replicas converge on the live value.
    pub fn record_current_value_bytes(&self, key: &[u8]) {
+      if crate::storage::atlas_mirror::enabled() {
+         crate::storage::atlas_mirror::sync_key(self, key);
+      }
       let aof = crate::storage::persistence::aof::get();
       let log = self.replication.as_ref();
       if aof.is_none() && log.is_none() {

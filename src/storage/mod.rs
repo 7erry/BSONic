@@ -1,3 +1,4 @@
+pub mod atlas_mirror;
 pub mod bitmap;
 pub mod blocking;
 pub mod capacity;

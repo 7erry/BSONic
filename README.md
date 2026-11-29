@@ -273,33 +273,68 @@ redis2mongo \
 
 Point the application driver at `mongodb://user:password@127.0.0.1:27017`.
 
+### Redis types mirrored to Atlas
+
+When `REDIS2MONGO_DB_UPSTREAM` is a `mongodb://` or `mongodb+srv://` URI, successful writes are upserted into MongoDB and `DEL` removes them. The password stays in the environment. It is not written to the repo.
+
+| Variable | Default | Role |
+| :--- | :--- | :--- |
+| `REDIS2MONGO_DB_UPSTREAM` | *unset* | Atlas URI. Example: `mongodb+srv://user:password@cluster.example.mongodb.net/` |
+| `REDIS2MONGO_ATLAS_DB` | `redis2mongo` | Database that receives mirrored keys |
+| `REDIS2MONGO_ATLAS_COLLECTION_PREFIX` | *empty* | Prefix for the per-type collections below |
+
+Each document is `{_id: redis key, type, payload}`. `payload` is JSON. Bitmaps and HyperLogLog registers are hex in that JSON because Redis stores them as byte strings. Geospatial points are stored as longitude and latitude decoded from the sorted-set geohash.
+
+| Redis type | Commands exercised | Collection |
+| :--- | :--- | :--- |
+| string | `SET` / `GET` | `{prefix}string` |
+| list | `LPUSH` / `LRANGE` | `{prefix}list` |
+| hash | `HSET` / `HGET` | `{prefix}hash` |
+| set | `SADD` / `SISMEMBER` | `{prefix}set` |
+| sorted set | `ZADD` / `ZSCORE` | `{prefix}zset` |
+| bitmap | `SETBIT` / `GETBIT` | `{prefix}bitmap` |
+| stream | `XADD` / `XRANGE` | `{prefix}stream` |
+| HyperLogLog | `PFADD` / `PFCOUNT` | `{prefix}hll` |
+| geospatial | `GEOADD` / `GEOPOS` | `{prefix}geo` |
+| JSON | `JSON.SET` / `JSON.GET` | `{prefix}json` |
+
+The integration test talks to the server with `redis-cli` (Homebrew package `redis`) and reads those collections back with the MongoDB driver. It only deletes the keys it created. With the prefix `redis2mongo_test_` the collections are `redis2mongo_test_string`, `redis2mongo_test_list`, `redis2mongo_test_hash`, `redis2mongo_test_set`, `redis2mongo_test_zset`, `redis2mongo_test_bitmap`, `redis2mongo_test_stream`, `redis2mongo_test_hll`, `redis2mongo_test_geo`, and `redis2mongo_test_json`.
+
+```bash
+brew install redis
+export REDIS2MONGO_DB_UPSTREAM='mongodb+srv://user:password@cluster.example.mongodb.net/'
+export REDIS2MONGO_ATLAS_DB=redis2mongo
+export REDIS2MONGO_ATLAS_COLLECTION_PREFIX=redis2mongo_test_
+cargo test --test atlas_redis_types -- --test-threads=1
+```
+
 ---
 
 ## 📊 Performance & Benchmarks
 
-Measured on a standard modern x86-64 machine (6-core Intel i5-11400H / 12 workers) using in-memory engine benchmarks and real-time loopback TCP socket benchmarks:
+Measured 2026-11-27 on Apple M4 Pro (`machdep.cpu.brand_string`), 14 CPUs (`hw.ncpu`). In-memory rows are `cargo bench --bench without_tcp -- bench` (default worker count = `allowed_cores()`, 14 on this machine). Median latency is the reciprocal of that throughput. Linux `io_uring` was not run (darwin). `redis-benchmark` is not installed, so the loopback TCP table was not remeasured; in-repo TCP benches do not emit this SET/GET/INCR/MSET p50/p99 shape.
 
 ### In-Memory Engine Throughput
 
 | Workload | Throughput | Median Latency |
 | :--- | :--- | :--- |
-| **Pipelined GET** | **97.69M ops/sec** | 10 ns |
-| **Pipelined SET** | **77.57M ops/sec** | 13 ns |
-| **Mixed SET / GET (50/50)** | **38.41M ops/sec** | 26 ns |
-| **Pub/Sub Delivery** | **5.69B ops/sec** | 0.2 ns |
-| **Atomic Counters (`INCR`)** | **3.11B ops/sec** | 0.3 ns |
-| **Hot Key Contention (1 Key)** | **122.09M ops/sec** | 8 ns |
-| **JSON.GET Documents** | **65.13M ops/sec** | 15 ns |
-| **HyperLogLog (`PFADD/PFCOUNT`)**| **307.17M ops/sec** | 3 ns |
+| **Pipelined GET** | **368.27M ops/sec** | 3 ns |
+| **Pipelined SET** | **356.03M ops/sec** | 3 ns |
+| **Mixed SET / GET (50/50)** | **61.90M ops/sec** | 16 ns |
+| **Pub/Sub Delivery** | **4.70B ops/sec** | 0.2 ns |
+| **Atomic Counters (`INCR`)** | **8.20B ops/sec** | 0.1 ns |
+| **Hot Key Contention (1 Key)** | **5.34M ops/sec** | 187 ns |
+| **JSON.GET Documents** | **135.05M ops/sec** | 7 ns |
+| **HyperLogLog (`PFADD/PFCOUNT`)**| **521.29M ops/sec** | 2 ns |
 
 ### Real TCP redis-benchmark (16 concurrent clients over loopback)
 
 | Command | Requests / sec | p50 Latency | p99 Latency |
 | :--- | :--- | :--- | :--- |
-| **SET** | **204,081 req/s** | 0.127 ms | 0.311 ms |
-| **GET** | **195,312 req/s** | 0.119 ms | 0.287 ms |
-| **INCR** | **202,839 req/s** | 0.127 ms | 0.295 ms |
-| **MSET (10 keys)** | **206,185 req/s** | 0.135 ms | 0.325 ms |
+| **SET** | — | — | — |
+| **GET** | — | — | — |
+| **INCR** | — | — | — |
+| **MSET (10 keys)** | — | — | — |
 
 ---
 

@@ -294,7 +294,7 @@ pub(crate) fn geohash_encode(lon: f64, lat: f64) -> u64 {
 }
 
 #[inline(always)]
-fn geohash_decode(bits: u64) -> (f64, f64) {
+pub(crate) fn geohash_decode(bits: u64) -> (f64, f64) {
    const LAT_MIN: f64 = -85.05112878;
    const LAT_RANGE: f64 = 85.05112878 * 2.0;
    const LON_MIN: f64 = -180.0;
