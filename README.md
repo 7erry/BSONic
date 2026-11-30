@@ -314,7 +314,7 @@ cargo test --test atlas_redis_types -- --test-threads=1
 
 ## 📊 Performance & Benchmarks
 
-Measured 2026-11-27 on Apple M4 Pro (`machdep.cpu.brand_string`), 14 CPUs (`hw.ncpu`). In-memory rows are `cargo bench --bench without_tcp -- bench` (default worker count = `allowed_cores()`, 14 on this machine). Median latency is the reciprocal of that throughput. Linux `io_uring` was not run (darwin). `redis-benchmark` is not installed, so the loopback TCP table was not remeasured; in-repo TCP benches do not emit this SET/GET/INCR/MSET p50/p99 shape.
+In-memory rows were measured 2026-11-27 on Apple M4 Pro (`machdep.cpu.brand_string`), 14 CPUs (`hw.ncpu`), with `cargo bench --bench without_tcp -- bench` (default worker count = `allowed_cores()`, 14 on this machine). Median latency is the reciprocal of that throughput. Linux `io_uring` was not run (darwin). The loopback TCP table was measured 2026-11-30 on the same machine with redis-benchmark 8.12.0 (`/opt/homebrew/bin/redis-benchmark`) against this server on `127.0.0.1`, 16 concurrent clients, 100,000 requests, default 3-byte payload, no pipeline: `redis-benchmark -h 127.0.0.1 -p 65260 -c 16 -n 100000 -t set,get,incr,mset --precision 3`. Requests/sec, p50, and p99 are that run's latency summary. The server was release `redis2mongo` with `REDIS2MONGO_BIND=127.0.0.1`, `REDIS2MONGO_RDB_INTERVAL=0`, a temp RDB under `/tmp`, and `REDIS2MONGO_DB_UPSTREAM` unset (14 workers).
 
 ### In-Memory Engine Throughput
 
@@ -333,10 +333,10 @@ Measured 2026-11-27 on Apple M4 Pro (`machdep.cpu.brand_string`), 14 CPUs (`hw.n
 
 | Command | Requests / sec | p50 Latency | p99 Latency |
 | :--- | :--- | :--- | :--- |
-| **SET** | — | — | — |
-| **GET** | — | — | — |
-| **INCR** | — | — | — |
-| **MSET (10 keys)** | — | — | — |
+| **SET** | 160,772 | 0.055 ms | 0.223 ms |
+| **GET** | 161,812 | 0.055 ms | 0.127 ms |
+| **INCR** | 165,837 | 0.047 ms | 0.127 ms |
+| **MSET (10 keys)** | 136,799 | 0.079 ms | 0.135 ms |
 
 ---
 
