@@ -9,7 +9,7 @@ order: 2
 The recommended way to run Redis2Mongo in production:
 
 ```bash
-docker run -d --name redis2mongo -p 8000:8000 rana718/redis2mongo:latest
+docker run -d --name redis2mongo -p 8000:8000 7erry/redis2mongo:latest
 ```
 
 Redis2Mongo starts on port `8000` by default and is ready to accept connections immediately.
@@ -33,7 +33,7 @@ docker run -d --name redis2mongo \
   -p 8000:8000 \
   -v redis2mongo-data:/data \
   -e REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb \
-  rana718/redis2mongo:latest
+  7erry/redis2mongo:latest
 ```
 
 ## Build from Source (Development)

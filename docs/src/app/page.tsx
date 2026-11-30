@@ -75,7 +75,7 @@ export default function HomePage() {
                   <h2 id="start-title">Run locally</h2>
                   <div className="landing-terminal">
                      <div><FiTerminal aria-hidden="true" /> Terminal</div>
-                     <pre tabIndex={0} aria-label="Docker quick start commands"><code><span>$</span> docker run -d -p 127.0.0.1:8000:8000 rana718/redis2mongo:latest{"\n"}<span>$</span> redis-cli -p 8000 SET hello world{"\n"}<b>OK</b>{"\n"}<span>$</span> redis-cli -p 8000 GET hello{"\n"}<b>"world"</b></code></pre>
+                     <pre tabIndex={0} aria-label="Docker quick start commands"><code><span>$</span> docker run -d -p 127.0.0.1:8000:8000 7erry/redis2mongo:latest{"\n"}<span>$</span> redis-cli -p 8000 SET hello world{"\n"}<b>OK</b>{"\n"}<span>$</span> redis-cli -p 8000 GET hello{"\n"}<b>"world"</b></code></pre>
                   </div>
                </section>
                <section className="landing-guides" aria-label="Documentation guides">

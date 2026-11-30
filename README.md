@@ -72,14 +72,14 @@ The fastest way to get started with Redis2Mongo is using our official Docker ima
 
 ```bash
 # Pull the latest image
-docker pull rana718/redis2mongo:latest
+docker pull 7erry/redis2mongo:latest
 
 # Run Redis2Mongo mapping Redis port 6379 to Redis2Mongo's internal port 8000
 docker run -d \
   --name redis2mongo \
   -p 6379:8000 \
   -v redis2mongo-data:/data \
-  rana718/redis2mongo:latest
+  7erry/redis2mongo:latest
 ```
 
 ### Verify with `redis-cli`
@@ -106,7 +106,7 @@ version: "3.8"
 
 services:
   redis2mongo:
-    image: rana718/redis2mongo:latest
+    image: 7erry/redis2mongo:latest
     container_name: redis2mongo
     ports:
       - "6379:8000"

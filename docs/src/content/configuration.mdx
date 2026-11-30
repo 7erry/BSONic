@@ -30,21 +30,21 @@ All configuration is via environment variables. Every setting has a production-r
 
 ```bash
 # Default (unlimited keys, auto workers)
-docker run -p 8000:8000 rana718/redis2mongo:latest
+docker run -p 8000:8000 7erry/redis2mongo:latest
 
 # High-capacity with auth
 docker run -p 6379:6379 \
   -e REDIS2MONGO_PORT=6379 \
   -e REDIS2MONGO_MAX_KEYS=10000000 \
   -e REDIS2MONGO_AUTH=strongpassword \
-  rana718/redis2mongo:latest
+  7erry/redis2mongo:latest
 
 # Persistent data, save every 60s
 docker run -p 8000:8000 \
   -e REDIS2MONGO_RDB_INTERVAL=60 \
   -e REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb \
   -v redis2mongo-data:/data \
-  rana718/redis2mongo:latest
+  7erry/redis2mongo:latest
 ```
 
 ### KV Sizing Guide
@@ -76,7 +76,7 @@ The proxy speaks MongoDB OP_MSG and caches `find` results in front of Atlas. Ena
 docker run -p 8000:8000 -p 27017:27017 \
   -e REDIS2MONGO_PROXY_UPSTREAM_URL='mongodb+srv://user:password@cluster.example.mongodb.net/' \
   -e REDIS2MONGO_PROXY_PORT=27017 \
-  rana718/redis2mongo:latest
+  7erry/redis2mongo:latest
 ```
 
 Point the application driver at `mongodb://user:password@127.0.0.1:27017`. Cached finds live until a write to that namespace.

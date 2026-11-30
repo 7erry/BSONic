@@ -32,7 +32,7 @@ services:
       - cluster-config:/config
 
   node-1:
-    image: rana718/redis2mongo:latest
+    image: 7erry/redis2mongo:latest
     depends_on:
       cluster-config:
         condition: service_completed_successfully
@@ -52,7 +52,7 @@ services:
     restart: unless-stopped
 
   node-2:
-    image: rana718/redis2mongo:latest
+    image: 7erry/redis2mongo:latest
     depends_on:
       cluster-config:
         condition: service_completed_successfully
@@ -72,7 +72,7 @@ services:
     restart: unless-stopped
 
   node-3:
-    image: rana718/redis2mongo:latest
+    image: 7erry/redis2mongo:latest
     depends_on:
       cluster-config:
         condition: service_completed_successfully

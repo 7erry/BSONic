@@ -47,7 +47,7 @@ jobs:
           labels: |
             org.opencontainers.image.title=Redis2Mongo
             org.opencontainers.image.description=Blazing fast Redis-compatible in-memory KV store and DB cache proxy
-            org.opencontainers.image.url=https://hub.docker.com/r/rana718/redis2mongo
+            org.opencontainers.image.url=https://hub.docker.com/r/7erry/redis2mongo
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
 
       - uses: docker/build-push-action@v6
