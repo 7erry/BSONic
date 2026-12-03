@@ -78,7 +78,7 @@ export function Navbar({ docs, searchRecords }: { docs: DocMeta[]; searchRecords
          }
       };
       window.addEventListener("keydown", onKey);
-      fetch("https://api.github.com/repos/7erry/Redis2Mongo")
+      fetch("https://api.github.com/repos/7erry/BSONic")
          .then((r) => (r.ok ? r.json() : null))
          .then(
             (data) =>
@@ -157,7 +157,7 @@ export function Navbar({ docs, searchRecords }: { docs: DocMeta[]; searchRecords
 
                   {/* GitHub */}
                   <a
-                     href="https://github.com/7erry/Redis2Mongo"
+                     href="https://github.com/7erry/BSONic"
                      target="_blank"
                      rel="noopener"
                      className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-muted transition-colors hover:bg-card hover:text-fg"

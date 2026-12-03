@@ -82,7 +82,7 @@ export default function HomePage() {
                   {guides.map(({ href, title, text, icon: Icon }) => <Link key={href} href={href}><Icon aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div><FiArrowUpRight aria-hidden="true" /></Link>)}
                </section>
             </div>
-            <footer className="landing-footer"><span>BSONic</span><a className="landing-text-link" href="https://github.com/7erry/Redis2Mongo"><FiGithub /> GitHub</a></footer>
+            <footer className="landing-footer"><span>BSONic</span><a className="landing-text-link" href="https://github.com/7erry/BSONic"><FiGithub /> GitHub</a></footer>
          </div>
       </main>
    );

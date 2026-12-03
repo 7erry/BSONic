@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/7erry/Redis2Mongo/releases/latest"><img src="https://img.shields.io/github/v/release/7erry/Redis2Mongo?color=orange&label=version" alt="Latest Release"></a>
-  <a href="https://github.com/7erry/Redis2Mongo/actions/workflows/ci.yml"><img src="https://github.com/7erry/Redis2Mongo/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
-  <a href="https://github.com/7erry/Redis2Mongo/actions/workflows/verus.yml"><img src="https://github.com/7erry/Redis2Mongo/actions/workflows/verus.yml/badge.svg" alt="Verus Invariants"></a>
-  <a href="https://github.com/7erry/Redis2Mongo/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg" alt="License"></a>
+  <a href="https://github.com/7erry/BSONic/releases/latest"><img src="https://img.shields.io/github/v/release/7erry/BSONic?color=orange&label=version" alt="Latest Release"></a>
+  <a href="https://github.com/7erry/BSONic/actions/workflows/ci.yml"><img src="https://github.com/7erry/BSONic/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
+  <a href="https://github.com/7erry/BSONic/actions/workflows/verus.yml"><img src="https://github.com/7erry/BSONic/actions/workflows/verus.yml/badge.svg" alt="Verus Invariants"></a>
+  <a href="https://github.com/7erry/BSONic/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg" alt="License"></a>
 </p>
 
 ---
@@ -141,8 +141,8 @@ docker compose up -d
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/7erry/Redis2Mongo.git
-cd Redis2Mongo
+git clone https://github.com/7erry/BSONic.git
+cd BSONic
 
 # 2. Build in release mode
 cargo build --release
@@ -363,7 +363,7 @@ All configuration options can be passed via command-line arguments or environmen
 
 - **Architecture Overview**: [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Release Changelog**: [CHANGELOG.md](CHANGELOG.md)
-- **Bug Reports & Issues**: [GitHub Issues](https://github.com/7erry/Redis2Mongo/issues)
+- **Bug Reports & Issues**: [GitHub Issues](https://github.com/7erry/BSONic/issues)
 
 ---
 
