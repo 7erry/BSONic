@@ -226,20 +226,6 @@ fn encode(value: &BSONic, hinted: &str) -> (String, String) {
    (kind.to_string(), payload.to_string())
 }
 
-#[cfg(test)]
-mod tests {
-   use super::string_from_payload;
-
-   #[test]
-   fn string_payload_value_field() {
-      assert_eq!(
-         string_from_payload(r#"{"value":"world"}"#).as_deref(),
-         Some("world")
-      );
-      assert_eq!(string_from_payload(r#"{"bytes_hex":"00"}"#), None);
-   }
-}
-
 fn is_hll(bytes: &[u8]) -> bool {
    bytes.len() == 4 + 16384 && bytes.starts_with(b"HLL\x01")
 }
@@ -252,4 +238,18 @@ fn hex(bytes: &[u8]) -> String {
       out.push(DIGITS[(byte & 0x0f) as usize] as char);
    }
    out
+}
+
+#[cfg(test)]
+mod tests {
+   use super::string_from_payload;
+
+   #[test]
+   fn string_payload_value_field() {
+      assert_eq!(
+         string_from_payload(r#"{"value":"world"}"#).as_deref(),
+         Some("world")
+      );
+      assert_eq!(string_from_payload(r#"{"bytes_hex":"00"}"#), None);
+   }
 }
