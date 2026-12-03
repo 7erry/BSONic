@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./logo.png" alt="BSONic" width="256" />
+  <img src="./logo.png" alt="BSONic" width="512" />
 </p>
 
 <h1 align="center">BSONic</h1>
