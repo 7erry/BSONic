@@ -1,12 +1,21 @@
-<img src="./logo.png" alt="BSONic" width="512" />
+<p align="center">
+  <img src="./logo.png" width="512" alt="BSONic">
+</p>
 
+<p align="center">
+  <strong>Redis-compatible in-memory database with a MongoDB Atlas wire-protocol cache proxy, written in Rust.</strong>
+</p>
 
+<p align="center">
+  <em>Drop-in Redis® wire-compatible • MongoDB OP_MSG cache proxy • Thread-per-core</em>
+</p>
 
-**Redis-compatible in-memory database with a MongoDB Atlas wire-protocol cache proxy, written in Rust.**
-
-*Drop-in Redis® wire-compatible • MongoDB OP_MSG cache proxy • Thread-per-core*
-
-![Latest Release](https://img.shields.io/github/v/release/7erry/BSONic?color=orange&label=version)![CI Status](https://github.com/7erry/BSONic/actions/workflows/ci.yml/badge.svg)![Verus Invariants](https://github.com/7erry/BSONic/actions/workflows/verus.yml/badge.svg)![License](https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg)
+<p align="center">
+  <img src="https://img.shields.io/github/v/release/7erry/BSONic?color=orange&label=version" alt="Latest Release">
+  <img src="https://github.com/7erry/BSONic/actions/workflows/ci.yml/badge.svg" alt="CI Status">
+  <img src="https://github.com/7erry/BSONic/actions/workflows/verus.yml/badge.svg" alt="Verus Invariants">
+  <img src="https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg" alt="License">
+</p>
 
 ---
 
