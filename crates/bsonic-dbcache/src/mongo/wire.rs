@@ -3,11 +3,6 @@ use std::io::{self, Read, Write};
 
 pub const OP_MSG: i32 = 2013;
 
-pub struct OpMsg {
-   pub response_to: i32,
-   pub body: Document,
-}
-
 pub fn read_op_msg(stream: &mut impl Read) -> io::Result<(i32, Document)> {
    let mut len_buf = [0u8; 4];
    stream.read_exact(&mut len_buf)?;
@@ -108,7 +103,7 @@ fn parse_sections(payload: &[u8]) -> io::Result<Document> {
                from_slice::<Document>(&payload[i..i + doc_len])
                   .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?,
             );
-            i = i + doc_len;
+            i += doc_len;
          }
          let body = body.get_or_insert_with(Document::new);
          body.insert(name, docs);

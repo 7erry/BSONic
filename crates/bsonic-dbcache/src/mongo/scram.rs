@@ -80,7 +80,7 @@ impl ScramServer {
          self.client_first_bare, self.server_first, without
       );
       let (client_key, server_key) = keys(self.password.as_bytes(), &salt, iters);
-      let stored = Sha256::digest(&client_key);
+      let stored = Sha256::digest(client_key);
       let client_sig = hmac(stored.as_slice(), auth_message.as_bytes());
       let mut expected = client_key;
       for (b, s) in expected.iter_mut().zip(client_sig) {

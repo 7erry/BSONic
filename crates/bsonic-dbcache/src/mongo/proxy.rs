@@ -60,8 +60,7 @@ pub fn start_mongo_proxy(
    upstream_uri: &str,
    users: &AuthUsers,
 ) -> io::Result<JoinHandle<()>> {
-   let backend =
-      AtlasBackend::connect(upstream_uri).map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
+   let backend = AtlasBackend::connect(upstream_uri).map_err(io::Error::other)?;
    let listener = TcpListener::bind(listen)?;
    let shared = Arc::new(Shared::new(backend, users.clone()));
    thread::Builder::new()
@@ -127,10 +126,10 @@ fn accept_loop<B: MongoBackend + 'static>(listener: TcpListener, shared: Arc<Sha
       let _ = thread::Builder::new()
          .name("bsonic-mongo-conn".into())
          .spawn(move || {
-            if let Err(err) = serve_conn(stream, &shared) {
-               if err.kind() != io::ErrorKind::UnexpectedEof {
-                  eprintln!("bsonic: mongo proxy connection: {err}");
-               }
+            if let Err(err) = serve_conn(stream, &shared)
+               && err.kind() != io::ErrorKind::UnexpectedEof
+            {
+               eprintln!("bsonic: mongo proxy connection: {err}");
             }
          });
    }

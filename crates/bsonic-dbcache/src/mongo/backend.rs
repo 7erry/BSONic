@@ -1,7 +1,9 @@
 use bson::{Bson, Document, doc};
 use mongodb::bson::Document as MongoDoc;
 use mongodb::sync::Client;
+#[cfg(test)]
 use std::collections::HashMap;
+#[cfg(test)]
 use std::sync::Mutex;
 
 pub trait MongoBackend: Send + Sync {
@@ -26,10 +28,12 @@ pub struct WriteStats {
    pub upserted_id: Option<Bson>,
 }
 
+#[cfg(test)]
 pub struct MemoryBackend {
    docs: Mutex<HashMap<String, Vec<Document>>>,
 }
 
+#[cfg(test)]
 impl MemoryBackend {
    pub fn new() -> Self {
       Self {
@@ -38,6 +42,7 @@ impl MemoryBackend {
    }
 }
 
+#[cfg(test)]
 impl MongoBackend for MemoryBackend {
    fn find(&self, ns: &str, query: &FindQuery) -> Result<Vec<Document>, String> {
       let guard = self.docs.lock().map_err(|e| e.to_string())?;
@@ -153,6 +158,7 @@ impl MongoBackend for MemoryBackend {
    }
 }
 
+#[cfg(test)]
 fn apply_update(row: &mut Document, update: &Document) {
    if let Ok(set) = update.get_document("$set") {
       for (k, v) in set {
