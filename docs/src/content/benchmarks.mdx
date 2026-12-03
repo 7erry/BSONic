@@ -6,7 +6,7 @@ order: 17
 
 ## Native benchmark results
 
-With 12 workers, Redis2Mongo served **49.75M GET/s** and **44.27M SET/s** over loopback TCP. Calling the engine directly reached **128.74M GET/s** and **82.59M SET/s**. Each KV phase processed ten million operations on five-byte values.
+With 12 workers, BSONic served **49.75M GET/s** and **44.27M SET/s** over loopback TCP. Calling the engine directly reached **128.74M GET/s** and **82.59M SET/s**. Each KV phase processed ten million operations on five-byte values.
 
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 280" role="img" aria-labelledby="throughput-title throughput-desc"><title id="throughput-title">Pipelined GET and SET throughput</title><desc id="throughput-desc">Median rates in millions of operations per second. TCP GET 49.75, TCP SET 44.27, embedded GET 128.74, embedded SET 82.59.</desc><rect width="580" height="280" rx="14" fill="#101c2a"/><g fontFamily="system-ui, sans-serif"><text x="24" y="30" fill="#d4e1ed" fontSize="16">Million operations per second</text>
 <path d="M54 205.0h500" stroke="#435466"/><text x="43" y="210.0" fill="#bacbd9" fontSize="14" textAnchor="end">0</text>
@@ -81,9 +81,9 @@ The same source tree passed 836 Rust workspace tests, with three performance pro
 Run from the repository root on a host with twelve logical CPUs. The TCP measurements use the native launcher’s allocator settings and 100 loopback clients. The deep pipeline sends batches of 2,500 requests per connection with a separate reply reader. Each round used a fresh process for each suite. Repeat three times and take the median of each workload.
 
 ```bash
-cargo build --release --locked --bin redis2mongo
-REDIS2MONGO_BIND=127.0.0.1 REDIS2MONGO_WORKERS=12 ./scripts/bench_local.sh -m all -json tcp.json
-REDIS2MONGO_WORKERS=12 cargo bench --locked --bench without_tcp -- all --json embedded.json
+cargo build --release --locked --bin bsonic
+BSONIC_BIND=127.0.0.1 BSONIC_WORKERS=12 ./scripts/bench_local.sh -m all -json tcp.json
+BSONIC_WORKERS=12 cargo bench --locked --bench without_tcp -- all --json embedded.json
 ```
 
 Save each round under a separate filename to retain its samples. The repeated-key driver is not shipped in this tree; the medians above are the published results of that run.
@@ -157,11 +157,11 @@ The normal suite's KV values are five bytes. Both the Go suite and redis-benchma
 
 ## Independent standard-client tests
 
-### Retained Redis2Mongo versus Dragonfly: 5 B through 10 KiB
+### Retained BSONic versus Dragonfly: 5 B through 10 KiB
 
 The official, unmodified **redis-benchmark 8.8.3** client ran with 64 connections, four client threads, pipeline 256 and 100,000 fully populated random keys. Each command executes ten million requests through 1 KiB and two million for larger values, with warmups and three measured rounds. Persistence and eviction are disabled for this in-memory comparison. Both servers have the same 3 GiB memory cap and CPU allocation; their exact immutable image IDs and launch flags are archived with the samples.
 
-The Redis2Mongo column is the retained 3d5ef33d50f9 image. Dragonfly is a single server process using the same allocated worker count; this comparison is not against a Redis cluster.
+The BSONic column is the retained 3d5ef33d50f9 image. Dragonfly is a single server process using the same allocated worker count; this comparison is not against a Redis cluster.
 
 
 
@@ -169,7 +169,7 @@ Four client threads can limit or quantize the reported rate. These rates should 
 
 ### Earlier standalone Redis comparison
 
-A separate, earlier campaign tested Redis2Mongo, Dragonfly and standalone Redis with **64-byte values, one million populated keys, pipeline 1/16/64/256 and three rounds**. The campaign included single-core and multicore runs. The Redis2Mongo image was **5823ed9fc45c**, an earlier build, so these are not current-checkpoint results. The multicore Redis configuration used I/O threads; command execution remained single-threaded.
+A separate, earlier campaign tested BSONic, Dragonfly and standalone Redis with **64-byte values, one million populated keys, pipeline 1/16/64/256 and three rounds**. The campaign included single-core and multicore runs. The BSONic image was **5823ed9fc45c**, an earlier build, so these are not current-checkpoint results. The multicore Redis configuration used I/O threads; command execution remained single-threaded.
 
 
 The historical summary recorded medians without ranges.
@@ -235,9 +235,9 @@ A preliminary full-suite reference with a 3 GiB server cap was OOM-killed; it is
 Build a local server image, then choose CPUs for your own topology; the example allocation below is specific to this six-core/SMT host. Use a fresh output directory. The runner builds an unchanged static Go client if no client binary is supplied.
 
 ```bash
-docker build -t redis2mongo:local .
+docker build -t bsonic:local .
 python3 scripts/bench_docker_normal.py \
-  --server current=redis2mongo:local --workers 1,2,3,6 \
+  --server current=bsonic:local --workers 1,2,3,6 \
   --server-cpus 0,1,2,6,7,8 --client-cpus 3,4,5,9,10,11 \
   --runs 3 --warmups 1 --memory 4g --client-memory 1g \
   --out temp/bench/normal-new
@@ -247,7 +247,7 @@ Run the shared-client case separately:
 
 ```bash
 python3 scripts/bench_docker_normal.py \
-  --server current=redis2mongo:local --workers 12 \
+  --server current=bsonic:local --workers 12 \
   --server-cpus 0-11 --client-cpus 0-11 --allow-shared-cpus \
   --out temp/bench/shared-new
 ```

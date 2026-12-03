@@ -48,7 +48,7 @@ pub struct Store {
    replica_identity: ArcSwapOption<[u8; 16]>,
    cluster_meta_path: ArcSwapOption<String>,
    metrics: Box<ClusterMetrics>,
-   dbcache_manager: OnceLock<std::sync::Arc<redis2mongo_dbcache::DbCacheManager>>,
+   dbcache_manager: OnceLock<std::sync::Arc<bsonic_dbcache::DbCacheManager>>,
    pub(crate) script_cache: parking_lot::RwLock<foldhash::HashMap<Arc<str>, Arc<str>>>,
    pub(crate) script_epoch: std::sync::atomic::AtomicU64,
    isolation: isolation::Isolation,
@@ -219,11 +219,11 @@ impl Store {
 
    // Exposes the PostgreSQL proxy's cache manager to the RESP port so stats
    // can be inspected without a separate admin channel.
-   pub fn install_dbcache_manager(&self, manager: std::sync::Arc<redis2mongo_dbcache::DbCacheManager>) {
+   pub fn install_dbcache_manager(&self, manager: std::sync::Arc<bsonic_dbcache::DbCacheManager>) {
       let _ = self.dbcache_manager.set(manager);
    }
 
-   pub fn dbcache_manager(&self) -> Option<&std::sync::Arc<redis2mongo_dbcache::DbCacheManager>> {
+   pub fn dbcache_manager(&self) -> Option<&std::sync::Arc<bsonic_dbcache::DbCacheManager>> {
       self.dbcache_manager.get()
    }
 
@@ -543,7 +543,7 @@ mod tests {
       let key = b"ttl-key";
       let slot = crate::cluster::hash_slot(key);
       let expiring = StoreValue {
-         value: crate::storage::value::Redis2Mongo::String(crate::storage::value::SmallStr::new("one")),
+         value: crate::storage::value::BSONic::String(crate::storage::value::SmallStr::new("one")),
          expires_ms: u64::MAX,
       };
       let persistent = StoreValue::string("two".to_owned());

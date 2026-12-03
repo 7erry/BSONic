@@ -37,7 +37,7 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: |
-            ${{ secrets.DOCKER_USERNAME }}/redis2mongo
+            ${{ secrets.DOCKER_USERNAME }}/bsonic
             ghcr.io/${{ github.repository }}
           # `latest` only for stable releases (vX.Y.Z); a pre-release such
           # as v1.2.0-rc.1 gets its version tag but never moves `latest`.
@@ -45,9 +45,9 @@ jobs:
             type=semver,pattern={{version}}
             type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
           labels: |
-            org.opencontainers.image.title=Redis2Mongo
+            org.opencontainers.image.title=BSONic
             org.opencontainers.image.description=Blazing fast Redis-compatible in-memory KV store and DB cache proxy
-            org.opencontainers.image.url=https://hub.docker.com/r/7erry/redis2mongo
+            org.opencontainers.image.url=https://hub.docker.com/r/7erry/bsonic
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
 
       - uses: docker/build-push-action@v6
@@ -134,7 +134,7 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "Redis2Mongo ${{ env.TAG }}"
+          name: "BSONic ${{ env.TAG }}"
           body_path: ${{ env.CHANGESET_FILE }}
           draft: false
           prerelease: ${{ env.PRERELEASE == 'true' }}

@@ -224,7 +224,7 @@ impl FilterIndex {
             if val.is_expired() {
                return;
             }
-            if let Some(h) = crate::storage::value::Redis2Mongo::as_hash(&val.value) {
+            if let Some(h) = crate::storage::value::BSONic::as_hash(&val.value) {
                this.add_doc(def, key, h, &mut new_nums);
             }
          });
@@ -547,7 +547,7 @@ fn build_filter_index(store: &Store, def: &IndexDef) -> Option<FilterIndex> {
       if val.is_expired() || !def.matches_key(k) {
          return;
       }
-      if let Some(h) = crate::storage::value::Redis2Mongo::as_hash(&val.value) {
+      if let Some(h) = crate::storage::value::BSONic::as_hash(&val.value) {
          fi.add_doc(def, k, h, &mut new_nums);
       }
    });

@@ -153,7 +153,7 @@ pub(crate) fn with_doc_vector<R>(
       if val.is_expired() {
          return None;
       }
-      let h = crate::storage::value::Redis2Mongo::as_hash(&val.value)?;
+      let h = crate::storage::value::BSONic::as_hash(&val.value)?;
       attrs.with_f32_slice(h.get(field)?.as_bytes(), visit)
    })?
 }
@@ -208,7 +208,7 @@ fn build_graph_entry(
       if val.is_expired() || !def.matches_key(k) {
          return None;
       }
-      let h = crate::storage::value::Redis2Mongo::as_hash(&val.value)?;
+      let h = crate::storage::value::BSONic::as_hash(&val.value)?;
       attrs.decode(h.get(field)?.as_bytes())
    };
    // Count first so the arena is sized exactly, then prepare vectors in the
@@ -217,7 +217,7 @@ fn build_graph_entry(
    store.data.for_each(|k, val| {
       if !val.is_expired()
          && def.matches_key(k)
-         && crate::storage::value::Redis2Mongo::as_hash(&val.value)
+         && crate::storage::value::BSONic::as_hash(&val.value)
             .and_then(|h| h.get(field))
             .is_some_and(|b| b.as_bytes().len() == attrs.blob_len())
       {

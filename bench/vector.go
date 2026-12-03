@@ -220,10 +220,10 @@ func mustOK(r *bufio.Reader) {
 	}
 }
 
-// isRedisServer reports whether addr is a real Redis server: Redis2Mongo's
-// INFO server carries redis2mongo_version, Redis only has redis_version.
+// isRedisServer reports whether addr is a real Redis server: BSONic's
+// INFO server carries bsonic_version, Redis only has redis_version.
 func isRedisServer(addr string) bool {
-	if infoField(addr, "server", "redis2mongo_version") != "" {
+	if infoField(addr, "server", "bsonic_version") != "" {
 		return false
 	}
 	return infoField(addr, "server", "redis_version") != ""
@@ -231,7 +231,7 @@ func isRedisServer(addr string) bool {
 
 func runVector() {
 	// OSS Redis Cluster can't shard a vector index, so for Redis we pin it to
-	// one node (addrs[0]); for a Redis2Mongo cluster we skip as before.
+	// one node (addrs[0]); for a BSONic cluster we skip as before.
 	clusterRedis := false
 	if len(addrs) > 1 {
 		if !isRedisServer(addrs[0]) {

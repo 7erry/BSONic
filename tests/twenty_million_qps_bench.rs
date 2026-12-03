@@ -3,9 +3,9 @@ use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Instant;
 
-use redis2mongo::pubsub::PubSub;
-use redis2mongo::storage::store::Store;
-use redis2mongo::worker::run_worker;
+use bsonic::pubsub::PubSub;
+use bsonic::storage::store::Store;
+use bsonic::worker::run_worker;
 
 fn run_bench_config(num_workers: usize, clients: usize, pipeline: usize, total_ops: usize) {
    let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

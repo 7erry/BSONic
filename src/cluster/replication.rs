@@ -939,7 +939,7 @@ mod tests {
    #[test]
    fn journal_is_written_in_bulk_before_any_entry_reaches_a_replica() {
       let path = std::env::temp_dir().join(format!(
-         "redis2mongo-journal-bulk-{}-{}.log",
+         "bsonic-journal-bulk-{}-{}.log",
          std::process::id(),
          std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -1067,7 +1067,7 @@ mod tests {
    #[test]
    fn journal_entries_use_the_replication_wire_format_and_replay() {
       let path = std::env::temp_dir().join(format!(
-         "redis2mongo-journal-{}-{}.log",
+         "bsonic-journal-{}-{}.log",
          std::process::id(),
          std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

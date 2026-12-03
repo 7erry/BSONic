@@ -1,11 +1,11 @@
-//! script_bench — Redis2Mongo Lua scripting benchmark suite.
+//! script_bench — BSONic Lua scripting benchmark suite.
 //! Measures single-thread and multi-thread throughput for EVAL and EVALSHA.
 //!
 //! Run with:
 //!   cargo bench --bench script_bench
 
-use redis2mongo::commands;
-use redis2mongo::storage::store::Store;
+use bsonic::commands;
+use bsonic::storage::store::Store;
 use rust_zmalloc::Zmalloc;
 use std::sync::Arc;
 use std::time::Instant;
@@ -39,7 +39,7 @@ fn bench_rate(label: &str, ops: usize, mut f: impl FnMut()) {
 
 fn main() {
    println!("\n============================================================");
-   println!("          ⚡ REDIS2MONGO LUA SCRIPTING BENCHMARK ⚡              ");
+   println!("          ⚡ BSONIC LUA SCRIPTING BENCHMARK ⚡              ");
    println!("============================================================\n");
 
    let store = Arc::new(Store::new());

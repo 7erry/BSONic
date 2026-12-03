@@ -1,8 +1,8 @@
-# Redis2Mongo — Architecture
+# BSONic — Architecture
 
 ## Overview
 
-Redis2Mongo is a two-engine system in a single Rust binary:
+BSONic is a two-engine system in a single Rust binary:
 
 **KV Engine** — Redis-compatible in-memory key-value store. Speaks RESP2/RESP3 so any Redis client works unchanged. Uses a thread-per-core mio event loop, a sharded concurrent hash map with epoch-based reclamation, map admission epochs and per-entry read/write guards, zero-copy RESP parsing, embedded Lua 5.4 scripting runtime with SHA1 caching, and direct-write response building. Vector, full-text and hybrid search (`FT.*`) run on a separate persistent thread pool so heavy queries never stall the network workers.
 
@@ -19,7 +19,7 @@ Redis2Mongo is a two-engine system in a single Rust binary:
 
 The descriptions below reflect the current source tree. Throughput and latency depend on payloads, client concurrency, CPU placement and workload; compare measurements only when their conditions match.
 
-Redis2Mongo is not end-to-end lock-free. Atomic table probing avoids a table-wide lookup mutex, but mutable values require protection. Entry guards, map read/write admission, script/transaction isolation and shard growth synchronization serve different purposes.
+BSONic is not end-to-end lock-free. Atomic table probing avoids a table-wide lookup mutex, but mutable values require protection. Entry guards, map read/write admission, script/transaction isolation and shard growth synchronization serve different purposes.
 
 | Path | Current mechanism |
 | --- | --- |
@@ -38,7 +38,7 @@ Redis2Mongo is not end-to-end lock-free. Atomic table probing avoids a table-wid
 
 ### Memory layout
 
-The current 64-bit build has a 24-byte CompactKey, 24-byte SmallStr, 24-byte Redis2Mongo enum, 32-byte StoreValue and a **64-byte, cache-line-aligned Entry<StoreValue>** (`#[repr(C, align(64))]`). Compile-time and regression assertions cover these layouts. Payload allocations are additional memory.
+The current 64-bit build has a 24-byte CompactKey, 24-byte SmallStr, 24-byte BSONic enum, 32-byte StoreValue and a **64-byte, cache-line-aligned Entry<StoreValue>** (`#[repr(C, align(64))]`). Compile-time and regression assertions cover these layouts. Payload allocations are additional memory.
 
 CompactKey stores up to twenty-three bytes inline and has a special inline representation for eligible twenty-four-byte keys; the key fills the space the entry's 64-byte alignment would otherwise leave as padding. SmallStr stores up to twenty-three value bytes inline. Longer strings allocate payload storage. Empty shards begin with 8,192 slots and grow as needed.
 
@@ -103,7 +103,7 @@ EBR protects lifetime, not mutable value access. Writers still acquire entry pro
 
 ### Compact Values
 
-Static assertions pin SmallStr and Redis2Mongo to 24 bytes, StoreValue to 32 and Entry<StoreValue> to 64. CompactKey is 24 bytes: twenty-three inline key bytes plus a tag, with a special eligible twenty-four-byte representation.
+Static assertions pin SmallStr and BSONic to 24 bytes, StoreValue to 32 and Entry<StoreValue> to 64. CompactKey is 24 bytes: twenty-three inline key bytes plus a tag, with a special eligible twenty-four-byte representation.
 
 - **Strings**: `SmallStr`, inline up to 23 bytes, one heap allocation beyond.
   JSON documents are boxed so the two string-carrying variants do not compete for
@@ -212,7 +212,7 @@ holding the old snapshot keep it alive until they finish.
 
 ### Slot Routing
 
-Redis2Mongo implements Redis Cluster's 16384-slot model. Per command:
+BSONic implements Redis Cluster's 16384-slot model. Per command:
 
 ```
 1. Match the command name to a routing scope (keyless / first key / many keys)
@@ -278,7 +278,7 @@ numeric arrays), so a dirty key is an O(fields) update.
 `FT.SEARCH`, `FT.AGGREGATE`, `FT.HYBRID` and `FT.CURSOR` run off
 the network workers: the connection parks, the query runs on the persistent
 vector pool, and the reply returns through the worker's completion queue (see
-Parked Connections). `REDIS2MONGO_SEARCH_INLINE=1` restores inline execution.
+Parked Connections). `BSONIC_SEARCH_INLINE=1` restores inline execution.
 
 The pool (`fyro_vector::pool`) is a fixed set of optionally pinned threads with
 high- and low-priority queues (index builds run low). Job dispatch uses a lock-free
@@ -291,7 +291,7 @@ before parking.
 
 Distance kernels are monomorphized per ISA (AVX-512 F/BW/VNNI/VPOPCNTDQ, AVX2+FMA,
 NEON, scalar) behind a `Kernel` trait, selected once at startup
-(`REDIS2MONGO_DISABLE_AVX512` opts out). FLOAT32, FLOAT16, BFLOAT16, INT8 and UINT8
+(`BSONIC_DISABLE_AVX512` opts out). FLOAT32, FLOAT16, BFLOAT16, INT8 and UINT8
 vectors are decoded from the stored blob (F16C for halves).
 
 ### HNSW
@@ -378,7 +378,7 @@ MAXLEN or MINID, exact or approximate, with LIMIT.
 
 ## Redis Lua Scripting Engine
 
-Redis2Mongo provides a Redis-compatible Lua scripting subsystem embedded directly into the server process.
+BSONic provides a Redis-compatible Lua scripting subsystem embedded directly into the server process.
 
 ```
 Client (EVAL / EVALSHA)
@@ -434,12 +434,12 @@ buffered, so single-command traffic pays one short scan.
 
 ### Networking knobs
 
-- `REDIS2MONGO_AFFINITY=auto` pins workers to cores `0..W` and the search pool to the
-  remaining cores. `REDIS2MONGO_WORKER_CORES` / `REDIS2MONGO_SEARCH_CORES` take explicit
+- `BSONIC_AFFINITY=auto` pins workers to cores `0..W` and the search pool to the
+  remaining cores. `BSONIC_WORKER_CORES` / `BSONIC_SEARCH_CORES` take explicit
   lists such as `0-5,12`.
-- `REDIS2MONGO_BUSY_POLL_US=N` keeps a worker polling with a zero timeout for N µs
+- `BSONIC_BUSY_POLL_US=N` keeps a worker polling with a zero timeout for N µs
   after activity, trading CPU for wake-up latency.
-- `--features io-uring` with `REDIS2MONGO_IO_URING=1` submits all of a loop
+- `--features io-uring` with `BSONIC_IO_URING=1` submits all of a loop
   iteration's replies as one batch of `send` SQEs (one `io_uring_enter` instead
   of one `write` per connection). It is an opt-in experiment; reads stay on epoll.
 
@@ -516,8 +516,8 @@ Outside a snapshot the hook is one `Acquire` load per write.
 
 ### AOF (optional)
 
-`REDIS2MONGO_AOF=1` enables a state-based append-only log next to the RDB
-(`REDIS2MONGO_AOF_DIR`, `REDIS2MONGO_AOF_FSYNC=always|everysec|no`). It hooks the same
+`BSONIC_AOF=1` enables a state-based append-only log next to the RDB
+(`BSONIC_AOF_DIR`, `BSONIC_AOF_FSYNC=always|everysec|no`). It hooks the same
 capture points as replication: after a write, the key's current value (or a
 delete / flush marker) is appended. Each thread writes its own file, and records
 reach the kernel before the replies of the same loop iteration are sent.
@@ -566,7 +566,7 @@ src/
 │   └── graph.rs            Graph lifecycle: builds, dirty apply, restore
 ├── storage/
 │   ├── store/              Store struct, cluster hooks, write fence, TTL counters, memory stats
-│   ├── value/              Redis2Mongo values, SmallStr, quicklist, ZSetData, JSON, compact collections
+│   ├── value/              BSONic values, SmallStr, quicklist, ZSetData, JSON, compact collections
 │   ├── persistence/
 │   │   ├── rdb/            Snapshot format, forkless save, load, stream codec, index/graph records
 │   │   └── aof.rs          Per-thread state AOF, replay, rewrite after snapshot
@@ -579,7 +579,7 @@ src/
 ├── cluster/                Slot routing, topology, replication, cluster bus
 └── utils/                  RESP parser (resumable), RESP builders, affinity, glob/float utils
 
-crates/redis2mongo-dbcache/src/
+crates/bsonic-dbcache/src/
 ├── lib.rs                  public re-exports
 ├── config.rs               DbCacheConfig: listen address, MongoDB upstream, auth users
 ├── cache/                  DbCacheManager used by the Redis DBCACHE command

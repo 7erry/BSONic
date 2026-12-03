@@ -1,5 +1,5 @@
 use crate::storage::store::Store;
-use crate::storage::value::{Redis2Mongo, SmallStr, StoreValue, now_ms};
+use crate::storage::value::{BSONic, SmallStr, StoreValue, now_ms};
 use foldhash::{HashMap, HashMapExt};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -1189,7 +1189,7 @@ impl Store {
             if val.is_expired() {
                let mut s = StreamData::new();
                let out = f(&mut s)?;
-               val.value = Redis2Mongo::Stream(Box::new(s));
+               val.value = BSONic::Stream(Box::new(s));
                val.expires_ms = 0;
                return Ok(out);
             }

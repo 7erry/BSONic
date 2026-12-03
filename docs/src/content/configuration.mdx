@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Environment variables to tune Redis2Mongo's KV engine and DB cache proxy.
+description: Environment variables to tune BSONic's KV engine and DB cache proxy.
 order: 4
 ---
 
@@ -10,51 +10,51 @@ All configuration is via environment variables. Every setting has a production-r
 
 | Variable              | Default         | Description                                                                 |
 | --------------------- | --------------- | --------------------------------------------------------------------------- |
-| `REDIS2MONGO_PORT`         | `8000`          | TCP listening port (RESP protocol)                                          |
-| `REDIS2MONGO_BIND`         | `0.0.0.0`       | Bind address                                                                |
-| `REDIS2MONGO_WORKERS`      | `0` (auto)      | Worker threads — `0` = number of CPU cores                                  |
-| `REDIS2MONGO_SHARDS`       | `0` (auto)      | Hash map shards — `0` = workers × 4, rounded to power of 2                 |
-| `REDIS2MONGO_MAX_KEYS`     | `0` (unlimited) | Key ceiling; `0` = no limit. Reads and freeing commands always work.        |
-| `REDIS2MONGO_MAX_CLIENTS`  | `10000`         | Max concurrent KV connections                                               |
-| `REDIS2MONGO_AUTH`         | (none)          | Password for AUTH command — empty = no auth required                        |
-| `REDIS2MONGO_RDB_PATH`     | `redis2mongo.rdb`    | RDB snapshot file path                                                      |
-| `REDIS2MONGO_RDB_INTERVAL` | `300`           | Auto-save interval in seconds; `0` disables automatic snapshots              |
-| `REDIS2MONGO_IO_URING`     | `false`         | Request batched socket sends at worker startup on Linux builds with the `io-uring` feature. |
-| `REDIS2MONGO_BUSY_POLL_US` | `0` (disabled)  | Spin-poll window in microseconds before sleeping in epoll — `0` = off      |
-| `REDIS2MONGO_SOCKET_BUFFER_BYTES` | `8388608` | SO_SNDBUF/SO_RCVBUF for client sockets — `0` = kernel autotuning |
-| `REDIS2MONGO_MALLOC_PURGE_DELAY_MS` | `3000` | Delay before freed allocator memory returns to the OS — `0` = immediately |
-| `REDIS2MONGO_MALLOC_ARENA_RESERVE_MB` | `0` | Allocator arena reservation from startup. `0` maps each heap page separately (lowest peak RSS) until the heap reaches `REDIS2MONGO_MALLOC_ARENA_SWITCH_MB`, then switches to arenas automatically so large heaps stay far below the kernel's `vm.max_map_count` |
-| `REDIS2MONGO_MALLOC_ARENA_SWITCH_MB` | `1024` | Heap size at which the allocator switches to arenas (see above). No tuning needed; raise `vm.max_map_count` only if you set this above ~3000 |
+| `BSONIC_PORT`         | `8000`          | TCP listening port (RESP protocol)                                          |
+| `BSONIC_BIND`         | `0.0.0.0`       | Bind address                                                                |
+| `BSONIC_WORKERS`      | `0` (auto)      | Worker threads — `0` = number of CPU cores                                  |
+| `BSONIC_SHARDS`       | `0` (auto)      | Hash map shards — `0` = workers × 4, rounded to power of 2                 |
+| `BSONIC_MAX_KEYS`     | `0` (unlimited) | Key ceiling; `0` = no limit. Reads and freeing commands always work.        |
+| `BSONIC_MAX_CLIENTS`  | `10000`         | Max concurrent KV connections                                               |
+| `BSONIC_AUTH`         | (none)          | Password for AUTH command — empty = no auth required                        |
+| `BSONIC_RDB_PATH`     | `bsonic.rdb`    | RDB snapshot file path                                                      |
+| `BSONIC_RDB_INTERVAL` | `300`           | Auto-save interval in seconds; `0` disables automatic snapshots              |
+| `BSONIC_IO_URING`     | `false`         | Request batched socket sends at worker startup on Linux builds with the `io-uring` feature. |
+| `BSONIC_BUSY_POLL_US` | `0` (disabled)  | Spin-poll window in microseconds before sleeping in epoll — `0` = off      |
+| `BSONIC_SOCKET_BUFFER_BYTES` | `8388608` | SO_SNDBUF/SO_RCVBUF for client sockets — `0` = kernel autotuning |
+| `BSONIC_MALLOC_PURGE_DELAY_MS` | `3000` | Delay before freed allocator memory returns to the OS — `0` = immediately |
+| `BSONIC_MALLOC_ARENA_RESERVE_MB` | `0` | Allocator arena reservation from startup. `0` maps each heap page separately (lowest peak RSS) until the heap reaches `BSONIC_MALLOC_ARENA_SWITCH_MB`, then switches to arenas automatically so large heaps stay far below the kernel's `vm.max_map_count` |
+| `BSONIC_MALLOC_ARENA_SWITCH_MB` | `1024` | Heap size at which the allocator switches to arenas (see above). No tuning needed; raise `vm.max_map_count` only if you set this above ~3000 |
 
 ### KV Engine Examples
 
 ```bash
 # Default (unlimited keys, auto workers)
-docker run -p 8000:8000 7erry/redis2mongo:latest
+docker run -p 8000:8000 7erry/bsonic:latest
 
 # High-capacity with auth
 docker run -p 6379:6379 \
-  -e REDIS2MONGO_PORT=6379 \
-  -e REDIS2MONGO_MAX_KEYS=10000000 \
-  -e REDIS2MONGO_AUTH=strongpassword \
-  7erry/redis2mongo:latest
+  -e BSONIC_PORT=6379 \
+  -e BSONIC_MAX_KEYS=10000000 \
+  -e BSONIC_AUTH=strongpassword \
+  7erry/bsonic:latest
 
 # Persistent data, save every 60s
 docker run -p 8000:8000 \
-  -e REDIS2MONGO_RDB_INTERVAL=60 \
-  -e REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb \
-  -v redis2mongo-data:/data \
-  7erry/redis2mongo:latest
+  -e BSONIC_RDB_INTERVAL=60 \
+  -e BSONIC_RDB_PATH=/data/bsonic.rdb \
+  -v bsonic-data:/data \
+  7erry/bsonic:latest
 ```
 
 ### KV Sizing Guide
 
-- **`REDIS2MONGO_WORKERS`** — defaults to CPU core count. Reduce to leave cores for other processes.
-- **`REDIS2MONGO_SHARDS`** — more shards = less lock contention between threads. Default (workers × 4) is optimal for most workloads.
-- **`REDIS2MONGO_MAX_KEYS`** — set to control memory use. When the limit is reached, writes that grow the keyspace return `-OOM`; reads, DEL, and expiry always work.
-- **`REDIS2MONGO_AUTH`** — set to require `AUTH password` from every client before any commands are accepted.
-- **`REDIS2MONGO_SOCKET_BUFFER_BYTES`** — the 8 MiB default favours deep pipelines. With many mostly-idle connections, set `0` so the kernel autotunes each socket's buffers and bounds kernel memory per connection.
-- **`REDIS2MONGO_BUSY_POLL_US`** — set to 50–200 on latency-sensitive workloads. Keeps the event loop spinning for a window instead of sleeping in epoll, trading CPU for lower tail latency.
+- **`BSONIC_WORKERS`** — defaults to CPU core count. Reduce to leave cores for other processes.
+- **`BSONIC_SHARDS`** — more shards = less lock contention between threads. Default (workers × 4) is optimal for most workloads.
+- **`BSONIC_MAX_KEYS`** — set to control memory use. When the limit is reached, writes that grow the keyspace return `-OOM`; reads, DEL, and expiry always work.
+- **`BSONIC_AUTH`** — set to require `AUTH password` from every client before any commands are accepted.
+- **`BSONIC_SOCKET_BUFFER_BYTES`** — the 8 MiB default favours deep pipelines. With many mostly-idle connections, set `0` so the kernel autotunes each socket's buffers and bounds kernel memory per connection.
+- **`BSONIC_BUSY_POLL_US`** — set to 50–200 on latency-sensitive workloads. Keeps the event loop spinning for a window instead of sleeping in epoll, trading CPU for lower tail latency.
 
 ---
 
@@ -64,19 +64,19 @@ The proxy speaks MongoDB OP_MSG and caches `find` results in front of Atlas. Ena
 
 | Variable                    | Default        | Description                                                                 |
 | --------------------------- | -------------- | --------------------------------------------------------------------------- |
-| `REDIS2MONGO_PROXY_ENABLED`      | `false`        | Set `true` to enable the proxy                                              |
-| `REDIS2MONGO_PROXY_PORT`         | `27017`        | OP_MSG listen port                                                          |
-| `REDIS2MONGO_PROXY_BIND`         | `0.0.0.0`      | Proxy bind address                                                          |
-| `REDIS2MONGO_PROXY_UPSTREAM_URL` | (none)         | `mongodb://` or `mongodb+srv://` Atlas URI                                  |
-| `REDIS2MONGO_PROXY_USERS`        | (from the URI) | Extra client passwords: `alice:secret,bob:pass`                             |
+| `BSONIC_PROXY_ENABLED`      | `false`        | Set `true` to enable the proxy                                              |
+| `BSONIC_PROXY_PORT`         | `27017`        | OP_MSG listen port                                                          |
+| `BSONIC_PROXY_BIND`         | `0.0.0.0`      | Proxy bind address                                                          |
+| `BSONIC_PROXY_UPSTREAM_URL` | (none)         | `mongodb://` or `mongodb+srv://` Atlas URI                                  |
+| `BSONIC_PROXY_USERS`        | (from the URI) | Extra client passwords: `alice:secret,bob:pass`                             |
 
 ### Proxy Example
 
 ```bash
 docker run -p 8000:8000 -p 27017:27017 \
-  -e REDIS2MONGO_PROXY_UPSTREAM_URL='mongodb+srv://user:password@cluster.example.mongodb.net/' \
-  -e REDIS2MONGO_PROXY_PORT=27017 \
-  7erry/redis2mongo:latest
+  -e BSONIC_PROXY_UPSTREAM_URL='mongodb+srv://user:password@cluster.example.mongodb.net/' \
+  -e BSONIC_PROXY_PORT=27017 \
+  7erry/bsonic:latest
 ```
 
 Point the application driver at `mongodb://user:password@127.0.0.1:27017`. Cached finds live until a write to that namespace.

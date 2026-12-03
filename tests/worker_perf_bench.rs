@@ -3,9 +3,9 @@ use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Instant;
 
-use redis2mongo::pubsub::PubSub;
-use redis2mongo::storage::store::Store;
-use redis2mongo::worker::run_worker;
+use bsonic::pubsub::PubSub;
+use bsonic::storage::store::Store;
+use bsonic::worker::run_worker;
 
 const NUM_WORKERS: usize = 12;
 const NUM_CLIENTS: usize = 24;

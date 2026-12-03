@@ -1,12 +1,12 @@
 [package]
-name = "redis2mongo-dbcache"
-version = "0.6.1"
+name = "bsonic-dbcache"
+version = "0.6.2"
 edition = "2024"
 license = "Apache-2.0"
-description = "Redis2Mongo MongoDB wire-protocol cache proxy"
+description = "BSONic MongoDB wire-protocol cache proxy"
 
 [lib]
-name = "redis2mongo_dbcache"
+name = "bsonic_dbcache"
 path = "src/lib.rs"
 
 [dependencies]

@@ -17,8 +17,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
    const doc = getDoc(slug);
    if (!doc) return {};
 
-   const title = `${doc.title} | Redis2Mongo Docs`;
-   const description = doc.description || `Redis2Mongo documentation — ${doc.title}`;
+   const title = `${doc.title} | BSONic Docs`;
+   const description = doc.description || `BSONic documentation — ${doc.title}`;
 
    return {
       title: doc.title,
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
       openGraph: {
          type: "article",
-         siteName: "Redis2Mongo",
+         siteName: "BSONic",
          title,
          description,
          images: [
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
                url: "/logo.png",
                width: 512,
                height: 512,
-               alt: "Redis2Mongo Logo",
+               alt: "BSONic Logo",
             },
          ],
          locale: "en_US",
@@ -59,7 +59,7 @@ export default async function DocPage({ params }: Props) {
       <div className="docs-page-grid">
       <article className="docs-article">
          <header className="docs-page-header">
-            <p className="docs-eyebrow">Redis2Mongo documentation</p>
+            <p className="docs-eyebrow">BSONic documentation</p>
             <h1>{doc.title}</h1>
             {doc.description && <p className="docs-description">{doc.description}</p>}
          </header>

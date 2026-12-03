@@ -150,7 +150,7 @@ impl Store {
       format!(
          "# Server\r\n\
              redis_version:8.2.0\r\n\
-             redis2mongo_version:{version}\r\n\
+             bsonic_version:{version}\r\n\
              os:{os}\r\n\
              arch:{arch}\r\n\
              \r\n\

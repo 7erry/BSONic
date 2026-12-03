@@ -1,6 +1,6 @@
 [package]
-name = "redis2mongo"
-version = "0.6.1"
+name = "bsonic"
+version = "0.6.2"
 edition = "2024"
 license = "Apache-2.0"
 autobins = false
@@ -11,7 +11,7 @@ members = [
     "crates/customhash",
     "crates/rust-zmalloc",
     "crates/fyro-vector",
-    "crates/redis2mongo-dbcache",
+    "crates/bsonic-dbcache",
 ]
 default-members = ["."]
 
@@ -35,7 +35,7 @@ overflow-checks = false
 [dependencies]
 customhash = { path = "crates/customhash" }
 fyro-vector = { path = "crates/fyro-vector" }
-redis2mongo-dbcache = { path = "crates/redis2mongo-dbcache" }
+bsonic-dbcache = { path = "crates/bsonic-dbcache" }
 rust-zmalloc = { path = "crates/rust-zmalloc" }
 
 libc = "0.2"
@@ -69,7 +69,7 @@ name = "verus_safety_invariants"
 path = "tests/verus_safety_invariants.rs"
 
 [[bin]]
-name = "redis2mongo"
+name = "bsonic"
 path = "src/main.rs"
 
 [features]

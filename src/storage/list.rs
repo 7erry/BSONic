@@ -1,5 +1,5 @@
 use crate::storage::store::Store;
-use crate::storage::value::{Redis2Mongo, ListInner, StoreValue};
+use crate::storage::value::{BSONic, ListInner, StoreValue};
 
 impl Store {
    fn list_push(
@@ -24,7 +24,7 @@ impl Store {
             if val.is_expired() {
                let mut l = ListInner::new();
                let n = push(&mut l);
-               val.value = Redis2Mongo::List(Box::new(l));
+               val.value = BSONic::List(Box::new(l));
                val.expires_ms = 0;
                return Ok(n);
             }
@@ -45,7 +45,7 @@ impl Store {
          let mut l = ListInner::new();
          let n = push(&mut l);
          let v = StoreValue {
-            value: Redis2Mongo::List(Box::new(l)),
+            value: BSONic::List(Box::new(l)),
             expires_ms: 0,
          };
          if self.data.insert_if_absent_str(key, v) {

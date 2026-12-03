@@ -1,4 +1,4 @@
-use redis2mongo::{
+use bsonic::{
    pubsub::PubSub,
    storage::{
       rdb,
@@ -20,7 +20,7 @@ static PROFILER: parking_lot::Mutex<Option<pprof::ProfilerGuard<'static>>> =
 
 #[cfg(feature = "profiling")]
 fn start_profiler() {
-   if env::var_os("REDIS2MONGO_PPROF").is_some() {
+   if env::var_os("BSONIC_PPROF").is_some() {
       let guard = pprof::ProfilerGuardBuilder::default()
          .frequency(997)
          .blocklist(&["libc", "libgcc", "pthread", "vdso"])
@@ -35,7 +35,7 @@ fn write_profile() {
    let Some(guard) = PROFILER.lock().take() else {
       return;
    };
-   let Ok(path) = env::var("REDIS2MONGO_PPROF") else {
+   let Ok(path) = env::var("BSONIC_PPROF") else {
       return;
    };
    let Ok(report) = guard.report().build() else {
@@ -66,13 +66,13 @@ fn write_profile() {
 }
 
 fn main() {
-   if env::var("REDIS2MONGO_NULL_STORE").is_ok_and(|v| v == "1" || v == "true" || v == "yes") {
-      redis2mongo::handler::conn::set_null_store(true);
+   if env::var("BSONIC_NULL_STORE").is_ok_and(|v| v == "1" || v == "true" || v == "yes") {
+      bsonic::handler::conn::set_null_store(true);
       println!("  NULL_STORE=enabled (TCP network & parser benchmark mode)");
    }
    #[cfg(feature = "bench-tools")]
-   if env::var("REDIS2MONGO_RAW_ARRIVAL").is_ok_and(|v| v == "1" || v == "true" || v == "yes") {
-      redis2mongo::handler::conn::set_raw_arrival_only(true);
+   if env::var("BSONIC_RAW_ARRIVAL").is_ok_and(|v| v == "1" || v == "true" || v == "yes") {
+      bsonic::handler::conn::set_raw_arrival_only(true);
       println!("  RAW_ARRIVAL=enabled (pure network-to-parser ingress benchmark mode)");
    }
    let config = Config::from_env();
@@ -89,9 +89,9 @@ fn main() {
    }
 
    let workers = config.workers;
-   let affinity = redis2mongo::utils::affinity::from_env(workers);
+   let affinity = bsonic::utils::affinity::from_env(workers);
    let search_cores = affinity.search.clone().or_else(|| affinity.workers.clone());
-   redis2mongo::search::configure_pool(Some(workers), search_cores);
+   bsonic::search::configure_pool(Some(workers), search_cores);
    let store = Arc::new(Store::with_config_workers(
       config.shards,
       config.max_keys,
@@ -102,7 +102,7 @@ fn main() {
    set_max_clients(config.max_clients);
 
    if let Err(e) = rdb::load(&store, &config.rdb_path) {
-      eprintln!("redis2mongo: failed to load snapshot: {e}");
+      eprintln!("bsonic: failed to load snapshot: {e}");
    }
    open_aof(&store, &config.rdb_path);
    // Vector fields without a persisted graph (or from a v2 snapshot)
@@ -113,7 +113,7 @@ fn main() {
 
    let peer_manager = if store.cluster.enabled {
       let cluster_state = store.cluster_state();
-      match redis2mongo::cluster::start_listener(
+      match bsonic::cluster::start_listener(
          (*store.cluster).clone(),
          cluster_state.clone(),
          Arc::clone(&store),
@@ -123,11 +123,11 @@ fn main() {
                "  cluster=enabled node_id={} listen={}",
                store.cluster.local_id, store.cluster.listen_address
             );
-            let manager = Arc::new(redis2mongo::cluster::start_peer_manager(
+            let manager = Arc::new(bsonic::cluster::start_peer_manager(
                &store.cluster,
                cluster_state.clone(),
             ));
-            redis2mongo::cluster::start_health_monitor(
+            bsonic::cluster::start_health_monitor(
                (*store.cluster).clone(),
                Arc::clone(&manager),
                Arc::clone(&store),
@@ -136,7 +136,7 @@ fn main() {
             Some(manager)
          }
          Err(error) => {
-            eprintln!("redis2mongo: failed to start cluster listener: {error}");
+            eprintln!("bsonic: failed to start cluster listener: {error}");
             std::process::exit(1);
          }
       }
@@ -145,7 +145,7 @@ fn main() {
    };
 
    if let (Some(manager), Some(log)) = (peer_manager.as_ref(), store.replication_coordinator()) {
-      redis2mongo::cluster::start_replication_streams(
+      bsonic::cluster::start_replication_streams(
          &store.cluster,
          Arc::clone(manager),
          Arc::clone(&store),
@@ -154,10 +154,10 @@ fn main() {
    }
 
    if config.bind.starts_with("unix:") || config.bind.starts_with("unix://") {
-      println!("redis2mongo running on {} ({workers} workers)", config.bind);
+      println!("bsonic running on {} ({workers} workers)", config.bind);
    } else {
       println!(
-         "redis2mongo running on {}:{} ({workers} workers)",
+         "bsonic running on {}:{} ({workers} workers)",
          config.bind, config.port
       );
    }
@@ -180,7 +180,7 @@ fn main() {
    if config.dbcache.enabled {
       let upstream = config.dbcache.upstream_addr.as_deref().unwrap_or("");
       if upstream.starts_with("mongodb://") || upstream.starts_with("mongodb+srv://") {
-         match redis2mongo_dbcache::mongo::start_mongo_proxy(
+         match bsonic_dbcache::mongo::start_mongo_proxy(
             &config.dbcache.listen_addr,
             upstream,
             &config.dbcache.auth_users,
@@ -192,13 +192,13 @@ fn main() {
                   config.dbcache.auth_users.len(),
                );
             }
-            Err(e) => eprintln!("redis2mongo: failed to start mongo dbcache proxy: {e}"),
+            Err(e) => eprintln!("bsonic: failed to start mongo dbcache proxy: {e}"),
          }
-         let storage: Arc<dyn redis2mongo_dbcache::DbCacheStorage> = store.clone();
-         store.install_dbcache_manager(Arc::new(redis2mongo_dbcache::DbCacheManager::new(storage)));
+         let storage: Arc<dyn bsonic_dbcache::DbCacheStorage> = store.clone();
+         store.install_dbcache_manager(Arc::new(bsonic_dbcache::DbCacheManager::new(storage)));
       } else {
          eprintln!(
-            "redis2mongo: --db-upstream must be a mongodb:// or mongodb+srv:// URI (got {upstream})"
+            "bsonic: --db-upstream must be a mongodb:// or mongodb+srv:// URI (got {upstream})"
          );
       }
    }
@@ -208,19 +208,19 @@ fn main() {
       let pubsub_ref: &PubSub = &pubsub;
 
       std::thread::Builder::new()
-         .name("redis2mongo-expiry".into())
+         .name("bsonic-expiry".into())
          .stack_size(64 * 1024)
          .spawn_scoped(scope, || expiry_loop(store_ref))
          .expect("failed to spawn expiry thread");
       std::thread::Builder::new()
-         .name("redis2mongo-rdb-saver".into())
+         .name("bsonic-rdb-saver".into())
          .stack_size(64 * 1024)
          .spawn_scoped(scope, || {
             rdb::background_save_loop(store_ref, &config.rdb_path, config.rdb_interval)
          })
          .expect("failed to spawn RDB saver thread");
       std::thread::Builder::new()
-         .name("redis2mongo-signal".into())
+         .name("bsonic-signal".into())
          .stack_size(64 * 1024)
          .spawn_scoped(scope, || signal_loop(store_ref, &config.rdb_path))
          .expect("failed to spawn signal thread");
@@ -236,7 +236,7 @@ fn main() {
          let core = worker_cores.as_ref().map(|c| c[worker_index % c.len()]);
          // Debug builds use much larger frames than release, so keep a safety
          // margin unless the operator sizes the stack explicitly.
-         let stack_size = env::var("REDIS2MONGO_WORKER_STACK_KB")
+         let stack_size = env::var("BSONIC_WORKER_STACK_KB")
             .ok()
             .and_then(|value| value.parse::<usize>().ok())
             .map(|kb| kb.saturating_mul(1024))
@@ -246,11 +246,11 @@ fn main() {
                128 * 1024
             });
          std::thread::Builder::new()
-            .name("redis2mongo-worker".into())
+            .name("bsonic-worker".into())
             .stack_size(stack_size)
             .spawn_scoped(scope, move || {
                if let Some(core) = core {
-                  redis2mongo::utils::affinity::pin_current(core);
+                  bsonic::utils::affinity::pin_current(core);
                }
                run_worker(store_ref, pubsub_ref, port, bind, auth, worker_index)
             })
@@ -269,19 +269,19 @@ struct Config {
    rdb_interval: Duration,
    auth: Option<String>,
    bind: String,
-   dbcache: redis2mongo_dbcache::DbCacheConfig,
+   dbcache: bsonic_dbcache::DbCacheConfig,
 }
 
 impl Config {
    fn from_env() -> Self {
-      let mut workers = env_usize("REDIS2MONGO_WORKERS", 0);
-      let mut port = env_u16("REDIS2MONGO_PORT", 8000);
-      let mut bind = env::var("REDIS2MONGO_UNIX_SOCKET")
+      let mut workers = env_usize("BSONIC_WORKERS", 0);
+      let mut port = env_u16("BSONIC_PORT", 8000);
+      let mut bind = env::var("BSONIC_UNIX_SOCKET")
          .map(|p| format!("unix:{p}"))
-         .or_else(|_| env::var("REDIS2MONGO_BIND"))
+         .or_else(|_| env::var("BSONIC_BIND"))
          .unwrap_or_else(|_| "0.0.0.0".to_string());
-      let mut auth = env::var("REDIS2MONGO_AUTH").ok().filter(|s| !s.is_empty());
-      let mut dbcache = redis2mongo_dbcache::DbCacheConfig::from_env();
+      let mut auth = env::var("BSONIC_AUTH").ok().filter(|s| !s.is_empty());
+      let mut dbcache = bsonic_dbcache::DbCacheConfig::from_env();
       let args: Vec<String> = env::args().collect();
       let mut i = 1;
       while i < args.len() {
@@ -313,22 +313,22 @@ impl Config {
             "--db-upstream" if i + 1 < args.len() => {
                let uri = &args[i + 1];
                if uri.starts_with("mongodb://") || uri.starts_with("mongodb+srv://") {
-                  if let Some((user, password)) = redis2mongo_dbcache::mongo::credentials_from_uri(uri) {
+                  if let Some((user, password)) = bsonic_dbcache::mongo::credentials_from_uri(uri) {
                      dbcache.auth_users.insert(&user, &password);
                   }
                   dbcache.enabled = true;
                   dbcache.upstream_addr = Some(uri.clone());
-                  redis2mongo_dbcache::atlas_kv::install_cli_upstream(uri);
+                  bsonic_dbcache::atlas_kv::install_cli_upstream(uri);
                } else {
                   eprintln!(
-                     "redis2mongo: --db-upstream only accepts mongodb:// or mongodb+srv:// URIs"
+                     "bsonic: --db-upstream only accepts mongodb:// or mongodb+srv:// URIs"
                   );
                }
                i += 1;
             }
             "--db-port" if i + 1 < args.len() => {
                if let Ok(p) = args[i + 1].parse::<u16>() {
-                  let bind = env::var("REDIS2MONGO_DB_BIND").unwrap_or_else(|_| "0.0.0.0".to_string());
+                  let bind = env::var("BSONIC_DB_BIND").unwrap_or_else(|_| "0.0.0.0".to_string());
                   dbcache.listen_addr = format!("{bind}:{p}");
                }
                i += 1;
@@ -342,13 +342,13 @@ impl Config {
       } else {
          workers
       };
-      let shards = env_usize("REDIS2MONGO_SHARDS", 0);
+      let shards = env_usize("BSONIC_SHARDS", 0);
       let shards = if shards == 0 {
          (workers * 32).max(512).next_power_of_two()
       } else {
          shards.next_power_of_two()
       };
-      let max_keys = match env_usize("REDIS2MONGO_MAX_KEYS", 0) {
+      let max_keys = match env_usize("BSONIC_MAX_KEYS", 0) {
          0 => usize::MAX,
          configured => configured,
       };
@@ -358,9 +358,9 @@ impl Config {
          workers,
          shards,
          max_keys,
-         max_clients: env_usize("REDIS2MONGO_MAX_CLIENTS", 10_000),
-         rdb_path: env::var("REDIS2MONGO_RDB_PATH").unwrap_or_else(|_| "redis2mongo.rdb".to_string()),
-         rdb_interval: Duration::from_secs(env_u64("REDIS2MONGO_RDB_INTERVAL", 300)),
+         max_clients: env_usize("BSONIC_MAX_CLIENTS", 10_000),
+         rdb_path: env::var("BSONIC_RDB_PATH").unwrap_or_else(|_| "bsonic.rdb".to_string()),
+         rdb_interval: Duration::from_secs(env_u64("BSONIC_RDB_INTERVAL", 300)),
          auth,
          bind,
          dbcache,
@@ -390,12 +390,12 @@ fn env_u64(key: &str, default: u64) -> u64 {
 }
 
 fn open_aof(store: &Store, rdb_path: &str) {
-   use redis2mongo::storage::persistence::aof;
-   let on = env::var("REDIS2MONGO_AOF").is_ok_and(|v| matches!(v.as_str(), "1" | "yes" | "true"));
+   use bsonic::storage::persistence::aof;
+   let on = env::var("BSONIC_AOF").is_ok_and(|v| matches!(v.as_str(), "1" | "yes" | "true"));
    if !on {
       return;
    }
-   let dir = env::var("REDIS2MONGO_AOF_DIR")
+   let dir = env::var("BSONIC_AOF_DIR")
       .map(std::path::PathBuf::from)
       .unwrap_or_else(|_| {
          std::path::Path::new(rdb_path)
@@ -404,18 +404,18 @@ fn open_aof(store: &Store, rdb_path: &str) {
             .unwrap_or(std::path::Path::new("."))
             .join("aof")
       });
-   let fsync = match env::var("REDIS2MONGO_AOF_FSYNC").as_deref() {
+   let fsync = match env::var("BSONIC_AOF_FSYNC").as_deref() {
       Ok("always") => aof::Fsync::Always,
       Ok("no") => aof::Fsync::No,
       _ => aof::Fsync::EverySec,
    };
    match aof::open(store, &dir, fsync) {
       Ok(n) => eprintln!(
-         "redis2mongo: aof enabled at {} ({fsync:?}), replayed {n} records",
+         "bsonic: aof enabled at {} ({fsync:?}), replayed {n} records",
          dir.display()
       ),
       Err(e) => {
-         eprintln!("redis2mongo: failed to open aof at {}: {e}", dir.display());
+         eprintln!("bsonic: failed to open aof at {}: {e}", dir.display());
          std::process::exit(1);
       }
    }
@@ -576,7 +576,7 @@ fn signal_loop(store: &Arc<Store>, rdb_path: &str) {
       libc::sigaddset(&mut mask, libc::SIGINT);
       libc::sigwait(&mask, &mut sig);
    }
-   eprintln!("redis2mongo: received signal {sig}, shutting down...");
+   eprintln!("bsonic: received signal {sig}, shutting down...");
    #[cfg(feature = "profiling")]
    let _ = std::thread::Builder::new()
       .stack_size(64 << 20)
@@ -585,9 +585,9 @@ fn signal_loop(store: &Arc<Store>, rdb_path: &str) {
    initiate_shutdown();
    std::thread::sleep(Duration::from_millis(100));
    if let Err(e) = rdb::save(store, rdb_path) {
-      eprintln!("redis2mongo: save failed: {e}");
+      eprintln!("bsonic: save failed: {e}");
    }
-   eprintln!("redis2mongo: shutdown complete");
+   eprintln!("bsonic: shutdown complete");
    std::process::exit(0);
 }
 

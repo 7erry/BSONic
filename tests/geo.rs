@@ -1,6 +1,6 @@
 mod common;
 use common::*;
-use redis2mongo::storage::geo::{GeoCenter, GeoSearchQuery, GeoShape, GeoUnit};
+use bsonic::storage::geo::{GeoCenter, GeoSearchQuery, GeoShape, GeoUnit};
 
 #[test]
 fn geoadd_creates_key() {

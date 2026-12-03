@@ -1,4 +1,4 @@
-use redis2mongo::pubsub::{PubSub, SubSlot, WorkerNotifier, frame::encode_batch};
+use bsonic::pubsub::{PubSub, SubSlot, WorkerNotifier, frame::encode_batch};
 use std::sync::Arc;
 
 fn expected(channel: &str, messages: &[&str]) -> Vec<u8> {
@@ -85,7 +85,7 @@ fn oversized_frames_do_not_remain_in_the_thread_cache() {
 }
 #[test]
 fn public_empty_batches_keep_the_text_api_and_encode_no_messages() {
-   use redis2mongo::pubsub::frame::{encode_batch, encode_message, encode_pmessage};
+   use bsonic::pubsub::frame::{encode_batch, encode_message, encode_pmessage};
    let message: fn(&str, &str) -> std::sync::Arc<[u8]> = encode_message;
    let pattern: fn(&str, &str, &str) -> std::sync::Arc<[u8]> = encode_pmessage;
    assert!(encode_batch("channel", &[]).is_empty());

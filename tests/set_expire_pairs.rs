@@ -13,15 +13,15 @@ fn spawn_server() -> u16 {
 
    // Unlimited key capacity (usize::MAX): the alignment test creates
    // 100+ keys.
-   let store = Arc::new(redis2mongo::storage::store::Store::with_config(2, usize::MAX));
-   let pubsub = Arc::new(redis2mongo::pubsub::PubSub::new());
+   let store = Arc::new(bsonic::storage::store::Store::with_config(2, usize::MAX));
+   let pubsub = Arc::new(bsonic::pubsub::PubSub::new());
    for idx in 0..2 {
       let store = Arc::clone(&store);
       let pubsub = Arc::clone(&pubsub);
       std::thread::Builder::new()
          .name(format!("pair-test-worker-{idx}"))
          .stack_size(512 * 1024)
-         .spawn(move || redis2mongo::worker::run_worker(&store, &pubsub, port, "127.0.0.1", None, idx))
+         .spawn(move || bsonic::worker::run_worker(&store, &pubsub, port, "127.0.0.1", None, idx))
          .unwrap();
    }
    std::thread::sleep(Duration::from_millis(500));

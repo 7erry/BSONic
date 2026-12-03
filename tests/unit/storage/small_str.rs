@@ -1,9 +1,9 @@
 #[test]
 #[cfg(target_pointer_width = "64")]
 fn database_values_keep_their_memory_budget() {
-   use crate::storage::value::{Redis2Mongo, SmallStr, StoreValue};
+   use crate::storage::value::{BSONic, SmallStr, StoreValue};
    assert!(std::mem::size_of::<SmallStr>() <= 24);
-   assert!(std::mem::size_of::<Redis2Mongo>() <= 24);
+   assert!(std::mem::size_of::<BSONic>() <= 24);
    assert!(std::mem::size_of::<StoreValue>() <= 32);
    assert!(std::mem::size_of::<customhash::Entry<StoreValue>>() <= 64);
 }

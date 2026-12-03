@@ -3,8 +3,8 @@
 temp/
 **/target/
 .claude/
-redis2mongo_*
-bench/redis2mongo-test
+bsonic_*
+bench/bsonic-test
 
 **/__pycache__/
 

@@ -1,10 +1,10 @@
 mod common;
 
 use common::*;
-use redis2mongo::storage::value::StoreValue;
+use bsonic::storage::value::StoreValue;
 use std::time::{Duration, Instant};
 
-fn hset(s: &redis2mongo::storage::store::Store, key: &str, pairs: &[(&str, &str)]) {
+fn hset(s: &bsonic::storage::store::Store, key: &str, pairs: &[(&str, &str)]) {
    s.hset(key, pairs).unwrap();
 }
 

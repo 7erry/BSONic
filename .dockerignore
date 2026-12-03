@@ -8,5 +8,5 @@ ARCHITECTURE.md
 .github/
 scripts/
 tests/
-./redis2mongo.rdb.rdb
+./bsonic.rdb.rdb
 temp/

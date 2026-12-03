@@ -3,9 +3,9 @@ use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Duration;
 
-use redis2mongo::pubsub::PubSub;
-use redis2mongo::storage::store::Store;
-use redis2mongo::worker::run_worker;
+use bsonic::pubsub::PubSub;
+use bsonic::storage::store::Store;
+use bsonic::worker::run_worker;
 
 #[test]
 fn test_generational_slot_reuse_and_stale_event_safety() {

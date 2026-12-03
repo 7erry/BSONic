@@ -123,7 +123,7 @@ fn load_with_policy(store: &Store, path: &str, strict: bool) -> io::Result<usize
          TYPE_STRING => {
             let val = read_bytes_bounded(&mut r)?;
             StoreValue {
-               value: Redis2Mongo::String(SmallStr::from_bytes(val)),
+               value: BSONic::String(SmallStr::from_bytes(val)),
                expires_ms: ttl_ms,
             }
          }
@@ -145,7 +145,7 @@ fn load_with_policy(store: &Store, path: &str, strict: bool) -> io::Result<usize
                );
             }
             StoreValue {
-               value: Redis2Mongo::Hash(Box::new(HashInner::Full(Box::new(h)))),
+               value: BSONic::Hash(Box::new(HashInner::Full(Box::new(h)))),
                expires_ms: ttl_ms,
             }
          }
@@ -162,7 +162,7 @@ fn load_with_policy(store: &Store, path: &str, strict: bool) -> io::Result<usize
                l.push_back(&read_string_bounded(&mut r)?);
             }
             StoreValue {
-               value: Redis2Mongo::List(Box::new(l)),
+               value: BSONic::List(Box::new(l)),
                expires_ms: ttl_ms,
             }
          }
@@ -175,7 +175,7 @@ fn load_with_policy(store: &Store, path: &str, strict: bool) -> io::Result<usize
                ));
             }
             StoreValue {
-               value: Redis2Mongo::Set(Box::new(read_set_members(&mut r, n)?)),
+               value: BSONic::Set(Box::new(read_set_members(&mut r, n)?)),
                expires_ms: ttl_ms,
             }
          }
@@ -195,14 +195,14 @@ fn load_with_policy(store: &Store, path: &str, strict: bool) -> io::Result<usize
                z.insert(score, member.as_str());
             }
             StoreValue {
-               value: Redis2Mongo::ZSet(Box::new(z)),
+               value: BSONic::ZSet(Box::new(z)),
                expires_ms: ttl_ms,
             }
          }
          TYPE_JSON => {
             let json_str = read_string_bounded(&mut r)?;
             StoreValue {
-               value: Redis2Mongo::Json(json_str.into_boxed_str()),
+               value: BSONic::Json(json_str.into_boxed_str()),
                expires_ms: ttl_ms,
             }
          }
@@ -213,7 +213,7 @@ fn load_with_policy(store: &Store, path: &str, strict: bool) -> io::Result<usize
                read_stream_v1(&mut r, false)?
             };
             StoreValue {
-               value: Redis2Mongo::Stream(Box::new(stream)),
+               value: BSONic::Stream(Box::new(stream)),
                expires_ms: ttl_ms,
             }
          }
@@ -266,7 +266,7 @@ pub fn decode_single_value(bytes: &[u8]) -> io::Result<StoreValue> {
    let expires_ms = read_u64(&mut reader)?;
    let kind = read_u8(&mut reader)?;
    let value = match kind {
-      TYPE_STRING => Redis2Mongo::String(SmallStr::from_bytes(read_bytes_bounded(&mut reader)?)),
+      TYPE_STRING => BSONic::String(SmallStr::from_bytes(read_bytes_bounded(&mut reader)?)),
       TYPE_HASH => {
          let count = read_count_bounded(&mut reader)? as usize;
          let mut map = HashMap::with_capacity(count.min(1024));
@@ -276,7 +276,7 @@ pub fn decode_single_value(bytes: &[u8]) -> io::Result<StoreValue> {
                SmallStr::from_bytes(read_bytes_bounded(&mut reader)?),
             );
          }
-         Redis2Mongo::Hash(Box::new(HashInner::Full(Box::new(map))))
+         BSONic::Hash(Box::new(HashInner::Full(Box::new(map))))
       }
       TYPE_LIST => {
          let count = read_count_bounded(&mut reader)? as usize;
@@ -284,11 +284,11 @@ pub fn decode_single_value(bytes: &[u8]) -> io::Result<StoreValue> {
          for _ in 0..count {
             list.push_back(&read_string_bounded(&mut reader)?);
          }
-         Redis2Mongo::List(Box::new(list))
+         BSONic::List(Box::new(list))
       }
       TYPE_SET => {
          let count = read_count_bounded(&mut reader)? as usize;
-         Redis2Mongo::Set(Box::new(read_set_members(&mut reader, count)?))
+         BSONic::Set(Box::new(read_set_members(&mut reader, count)?))
       }
       TYPE_ZSET => {
          let count = read_count_bounded(&mut reader)? as usize;
@@ -297,11 +297,11 @@ pub fn decode_single_value(bytes: &[u8]) -> io::Result<StoreValue> {
             let member = read_string_bounded(&mut reader)?;
             zset.insert(f64::from_bits(read_u64(&mut reader)?), &member);
          }
-         Redis2Mongo::ZSet(Box::new(zset))
+         BSONic::ZSet(Box::new(zset))
       }
-      TYPE_JSON => Redis2Mongo::Json(read_string_bounded(&mut reader)?.into_boxed_str()),
-      TYPE_STREAM => Redis2Mongo::Stream(Box::new(read_stream_v1(&mut reader, true)?)),
-      TYPE_STREAM2 => Redis2Mongo::Stream(Box::new(read_stream(&mut reader)?)),
+      TYPE_JSON => BSONic::Json(read_string_bounded(&mut reader)?.into_boxed_str()),
+      TYPE_STREAM => BSONic::Stream(Box::new(read_stream_v1(&mut reader, true)?)),
+      TYPE_STREAM2 => BSONic::Stream(Box::new(read_stream(&mut reader)?)),
       _ => {
          return Err(io::Error::new(
             io::ErrorKind::InvalidData,

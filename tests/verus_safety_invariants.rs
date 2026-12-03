@@ -1,18 +1,18 @@
 use customhash::{CompactKey, CustomMap};
-use redis2mongo::cluster::hash_slot;
-use redis2mongo::storage::bitmap::count_ones_fast;
-use redis2mongo::storage::blocking::{BlockRegistry, Waiter, Wake};
-use redis2mongo::storage::store::Store;
-use redis2mongo::storage::stream::StreamId;
-use redis2mongo::storage::value::QuickList;
-use redis2mongo::storage::value::{SmallStr, StoreValue};
-use redis2mongo::utils::resp::format_bulk_header;
-use redis2mongo_dbcache::DbCacheManager;
+use bsonic::cluster::hash_slot;
+use bsonic::storage::bitmap::count_ones_fast;
+use bsonic::storage::blocking::{BlockRegistry, Waiter, Wake};
+use bsonic::storage::store::Store;
+use bsonic::storage::stream::StreamId;
+use bsonic::storage::value::QuickList;
+use bsonic::storage::value::{SmallStr, StoreValue};
+use bsonic::utils::resp::format_bulk_header;
+use bsonic_dbcache::DbCacheManager;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
 use std::thread;
 
-/// Formal safety invariant tests for Redis2Mongo memory layout, RESP framing,
+/// Formal safety invariant tests for BSONic memory layout, RESP framing,
 /// AVX2 streaming store boundaries, and EBR epoch reader isolation.
 
 #[test]

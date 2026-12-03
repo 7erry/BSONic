@@ -10,7 +10,7 @@ Released: September 2026
 
 v0.2.1 is a high-performance optimization release focusing on **pipelined batch coalescing**, **zero-allocation execution hot paths**, **grouped lock-free Pub/Sub fan-out**, and **concurrency safety refinements**.
 
-In this release, a single Redis2Mongo node delivers up to **50.11M ops/sec INCR**, **44.07M ops/sec Hot Key under contention**, **39.26M ops/sec LPUSH/RPOP**, and **74.64M msg/sec Pub/Sub delivery**, outperforming a 6-node Redis Cluster across all benchmarks while maintaining lower memory overhead and predictable latency.
+In this release, a single BSONic node delivers up to **50.11M ops/sec INCR**, **44.07M ops/sec Hot Key under contention**, **39.26M ops/sec LPUSH/RPOP**, and **74.64M msg/sec Pub/Sub delivery**, outperforming a 6-node Redis Cluster across all benchmarks while maintaining lower memory overhead and predictable latency.
 
 ---
 
@@ -35,7 +35,7 @@ In this release, a single Redis2Mongo node delivers up to **50.11M ops/sec INCR*
 When clients send pipelined batches of commands over a single connection, acquiring and releasing shard/entry locks for every individual command introduces substantial synchronization overhead.
 
 v0.2.1 introduces automatic batch coalescing:
-1. **Queue Commands (`LPUSH`, `RPUSH`, `LPOP`, `RPOP`)**: When consecutive commands in a pipelined run target the same queue key, Redis2Mongo acquires the entry lock once, processes the entire run of operations in-place, and serializes the exact sequence of RESP integer or bulk string replies.
+1. **Queue Commands (`LPUSH`, `RPUSH`, `LPOP`, `RPOP`)**: When consecutive commands in a pipelined run target the same queue key, BSONic acquires the entry lock once, processes the entire run of operations in-place, and serializes the exact sequence of RESP integer or bulk string replies.
 2. **SET + EXPIRE Pairs**: Common caching patterns (`SET key val` immediately followed by `EXPIRE key ttl`) are detected during pipelined frame parsing and executed as a single atomic write-with-TTL operation.
 3. **PUBLISH Batching**: When multiple `PUBLISH` operations target the same channel within an event loop cycle, subscriber fan-out is consolidated into a single grouped dispatch per worker thread.
 
@@ -58,9 +58,9 @@ Previous releases allocated intermediate `Vec<u8>` buffers or cloned strings whe
 
 Benchmarked on a 6-core Intel i5-11400H (12 hardware threads), loopback TCP, 100 concurrent clients, 1M operations per run:
 
-### Redis2Mongo (1 node) vs. Redis Cluster (6 nodes)
+### BSONic (1 node) vs. Redis Cluster (6 nodes)
 
-| Benchmark | Redis2Mongo (1 node) | Redis Cluster (6 nodes) | Speedup |
+| Benchmark | BSONic (1 node) | Redis Cluster (6 nodes) | Speedup |
 | --------- | --------------- | ----------------------- | ------- |
 | Pipeline-64 SET | **8.95M ops/sec** | 5.75M ops/sec | **1.6×** |
 | Pipelined SET | **20.08M ops/sec** | 7.56M ops/sec | **2.7×** |
@@ -80,7 +80,7 @@ Benchmarked on a 6-core Intel i5-11400H (12 hardware threads), loopback TCP, 100
 
 ### Resource Usage
 
-| Metric | Redis2Mongo (1 node, PID 2258) | Redis Cluster (6 nodes, 7 containers) |
+| Metric | BSONic (1 node, PID 2258) | Redis Cluster (6 nodes, 7 containers) |
 | ------ | ------------------------- | ------------------------------------- |
 | Peak RSS | **294.19 MB** | 767.63 MB |
 | Avg RSS | **168.81 MB** | 347.46 MB |

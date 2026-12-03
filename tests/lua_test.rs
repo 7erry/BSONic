@@ -1,5 +1,5 @@
-use redis2mongo::commands;
-use redis2mongo::storage::store::Store;
+use bsonic::commands;
+use bsonic::storage::store::Store;
 use std::sync::Arc;
 
 fn run_cmd(store: &Arc<Store>, parts: &[&str]) -> String {

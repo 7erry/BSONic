@@ -1,5 +1,5 @@
 use crate::storage::store::Store;
-use crate::storage::value::{Redis2Mongo, SetInner, SmallStr, StoreValue};
+use crate::storage::value::{BSONic, SetInner, SmallStr, StoreValue};
 use foldhash::{HashSet, HashSetExt};
 
 impl Store {
@@ -18,7 +18,7 @@ impl Store {
                let added = set.insert_str(m);
                out.extend_from_slice(if added { b":1\r\n" } else { b":0\r\n" });
             }
-            val.value = Redis2Mongo::Set(Box::new(set));
+            val.value = BSONic::Set(Box::new(set));
             val.expires_ms = 0;
             return Ok(());
          }
@@ -46,7 +46,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: Redis2Mongo::Set(Box::new(set)),
+                  value: BSONic::Set(Box::new(set)),
                   expires_ms: 0,
                },
             );
@@ -62,7 +62,7 @@ impl Store {
          if val.is_expired() {
             let mut set = SetInner::new();
             let flags: Vec<bool> = members.iter().map(|m| set.insert_str(m)).collect();
-            val.value = Redis2Mongo::Set(Box::new(set));
+            val.value = BSONic::Set(Box::new(set));
             val.expires_ms = 0;
             return Ok(flags);
          }
@@ -80,7 +80,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: Redis2Mongo::Set(Box::new(set)),
+                  value: BSONic::Set(Box::new(set)),
                   expires_ms: 0,
                },
             );
@@ -94,7 +94,7 @@ impl Store {
          if val.is_expired() {
             let mut set = SetInner::new();
             let added = members.iter().filter(|m| set.insert_str(m)).count();
-            val.value = Redis2Mongo::Set(Box::new(set));
+            val.value = BSONic::Set(Box::new(set));
             val.expires_ms = 0;
             return Ok(added);
          }
@@ -120,7 +120,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: Redis2Mongo::Set(Box::new(set)),
+                  value: BSONic::Set(Box::new(set)),
                   expires_ms: 0,
                },
             );
@@ -425,7 +425,7 @@ impl Store {
          if val.is_expired() {
             let mut set = SetInner::new();
             set.insert_str(member);
-            val.value = Redis2Mongo::Set(Box::new(set));
+            val.value = BSONic::Set(Box::new(set));
             val.expires_ms = 0;
             return Ok(());
          }
@@ -447,7 +447,7 @@ impl Store {
             self.data.insert_str(
                dst,
                StoreValue {
-                  value: Redis2Mongo::Set(Box::new(set)),
+                  value: BSONic::Set(Box::new(set)),
                   expires_ms: 0,
                },
             );

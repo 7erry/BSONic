@@ -1,6 +1,6 @@
 mod common;
 use common::*;
-use redis2mongo::storage::stream::{Trim, TrimBy};
+use bsonic::storage::stream::{Trim, TrimBy};
 
 #[test]
 fn xadd_creates_stream() {
@@ -182,7 +182,7 @@ fn xgroup_create_missing_key_no_mkstream() {
    let s = store();
    assert_eq!(
       s.xgroup_create("k", "g", "0", false),
-      Err(redis2mongo::storage::stream::ERR_NO_KEY_GROUP)
+      Err(bsonic::storage::stream::ERR_NO_KEY_GROUP)
    );
 }
 

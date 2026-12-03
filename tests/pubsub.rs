@@ -1,4 +1,4 @@
-use redis2mongo::pubsub::{PubSub, SubSlot, WorkerNotifier, encode_sub_reply};
+use bsonic::pubsub::{PubSub, SubSlot, WorkerNotifier, encode_sub_reply};
 use mio::{Poll, Token, Waker};
 use std::sync::Arc;
 
@@ -388,7 +388,7 @@ fn end_to_end_delivery_through_worker_loop() {
    let port = probe.local_addr().unwrap().port();
    drop(probe);
 
-   let store = Arc::new(redis2mongo::storage::store::Store::with_config(2, 64));
+   let store = Arc::new(bsonic::storage::store::Store::with_config(2, 64));
    let pubsub = Arc::new(PubSub::new());
    let mut worker_handles: Vec<std::thread::JoinHandle<()>> = Vec::new();
    for idx in 0..2 {
@@ -399,7 +399,7 @@ fn end_to_end_delivery_through_worker_loop() {
             .name(format!("test-worker-{idx}"))
             .stack_size(512 * 1024)
             .spawn(move || {
-               redis2mongo::worker::run_worker(&store, &pubsub, port, "127.0.0.1", None, idx)
+               bsonic::worker::run_worker(&store, &pubsub, port, "127.0.0.1", None, idx)
             })
             .unwrap(),
       );
@@ -519,7 +519,7 @@ fn end_to_end_delivery_through_worker_loop() {
    }
 
    // Idle workers block in poll() forever; process exit reclaims them.
-   redis2mongo::worker::initiate_shutdown();
+   bsonic::worker::initiate_shutdown();
 }
 
 #[test]

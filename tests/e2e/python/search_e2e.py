@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end checks for incremental index maintenance and persistence.
 
-    python3 tests/e2e/python/search_e2e.py [path/to/redis2mongo]
+    python3 tests/e2e/python/search_e2e.py [path/to/bsonic]
 
 Starts its own server (twice: before and after a SAVE/restart).
 """
@@ -18,13 +18,13 @@ sys.path.insert(0, os.path.dirname(__file__))
 from client import Client, check  # noqa: E402
 
 BIN = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
-    os.environ.get("CARGO_TARGET_DIR", "target"), "release", "redis2mongo")
-PORT = int(os.environ.get("REDIS2MONGO_PORT", "8000"))
+    os.environ.get("CARGO_TARGET_DIR", "target"), "release", "bsonic")
+PORT = int(os.environ.get("BSONIC_PORT", "8000"))
 DIM = 16
 
 
 def start(rdb):
-    p = subprocess.Popen([BIN], env=dict(os.environ, REDIS2MONGO_RDB_PATH=rdb, REDIS2MONGO_PORT=str(PORT)),
+    p = subprocess.Popen([BIN], env=dict(os.environ, BSONIC_RDB_PATH=rdb, BSONIC_PORT=str(PORT)),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(100):
         if p.poll() is not None:

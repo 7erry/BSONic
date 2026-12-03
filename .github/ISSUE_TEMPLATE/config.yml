@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: Architecture Overview
     url: https://github.com/7erry/Redis2Mongo/blob/main/ARCHITECTURE.md
-    about: Review Redis2Mongo's internal architecture, lock-free concurrency, and complexity model.
+    about: Review BSONic's internal architecture, lock-free concurrency, and complexity model.

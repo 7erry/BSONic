@@ -4,10 +4,10 @@ description: MongoDB Atlas OP_MSG cache proxy in front of Atlas.
 order: 12
 ---
 
-Redis2Mongo proxies MongoDB Atlas over OP_MSG. `--db-upstream` accepts `mongodb://` and `mongodb+srv://` only. The proxy handles `find`, `insert`, `update`, and `delete`. `find` results are cached by namespace, filter, sort, projection, limit, and skip. A write drops the cache for that collection.
+BSONic proxies MongoDB Atlas over OP_MSG. `--db-upstream` accepts `mongodb://` and `mongodb+srv://` only. The proxy handles `find`, `insert`, `update`, and `delete`. `find` results are cached by namespace, filter, sort, projection, limit, and skip. A write drops the cache for that collection.
 
 ```
-App ──► Redis2Mongo (OP_MSG) ──► MongoDB Atlas
+App ──► BSONic (OP_MSG) ──► MongoDB Atlas
               │
               └─ find cache, invalidated on writes to that namespace
 ```
@@ -15,7 +15,7 @@ App ──► Redis2Mongo (OP_MSG) ──► MongoDB Atlas
 Point a MongoDB driver at the proxy listen address. If the Atlas URI contains a user and password, the proxy requires SCRAM-SHA-256 with those credentials. Passwords are not SASLprep-normalized. A URI without credentials does not require authentication.
 
 ```bash
-redis2mongo \
+bsonic \
   --db-upstream 'mongodb+srv://user:password@cluster.example.mongodb.net/' \
   --db-port 27017
 ```
@@ -27,8 +27,8 @@ mongodb://user:password@127.0.0.1:27017
 `ping`, `hello` / `ismaster`, `endSessions`, and `killCursors` succeed. `getMore` is not implemented: find replies use cursor id `0` and a single `firstBatch`.
 
 ```bash
-REDIS2MONGO_PROXY_UPSTREAM_URL=mongodb+srv://user:password@cluster.example.mongodb.net/
-REDIS2MONGO_PROXY_PORT=27017
+BSONIC_PROXY_UPSTREAM_URL=mongodb+srv://user:password@cluster.example.mongodb.net/
+BSONIC_PROXY_PORT=27017
 ```
 
 Cached finds stay until a write to that namespace. There is no TTL.

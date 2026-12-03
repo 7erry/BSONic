@@ -1,11 +1,11 @@
 //! Micro-benchmarks for isolated hot paths: RESP parsing, keyspace GET/SET,
 //! distance kernels, and HNSW. Run with: cargo bench --bench core
 
-use redis2mongo::search::DistanceMetric;
-use redis2mongo::storage::hnsw::HnswGraph;
-use redis2mongo::storage::simd;
-use redis2mongo::storage::store::Store;
-use redis2mongo::utils::parser::{ParseResult, RespParser};
+use bsonic::search::DistanceMetric;
+use bsonic::storage::hnsw::HnswGraph;
+use bsonic::storage::simd;
+use bsonic::storage::store::Store;
+use bsonic::utils::parser::{ParseResult, RespParser};
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
@@ -183,7 +183,7 @@ fn bench_hnsw() {
 
 fn main() {
    println!("============================================================");
-   println!("           Redis2Mongo Core Micro-Benchmarks                     ");
+   println!("           BSONic Core Micro-Benchmarks                     ");
    println!("============================================================");
    println!("── Summary ─────────────────────────────────────────────────────");
    println!("  Benchmark                               Elapsed       Throughput");

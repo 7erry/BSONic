@@ -1,3 +1,3 @@
-module redis2mongo-test
+module bsonic-test
 
 go 1.27

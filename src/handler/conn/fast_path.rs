@@ -725,10 +725,10 @@ fn dispatch_set_batch<const BATCH: usize, const STREAMING: bool>(
                      let val = unsafe { (*e.value.get()).assume_init_mut() };
                      let old_expires = val.expires_ms;
                      val.expires_ms = 0;
-                     if let crate::storage::value::Redis2Mongo::String(ref mut s) = val.value {
+                     if let crate::storage::value::BSONic::String(ref mut s) = val.value {
                         s.overwrite_bytes(val_bytes);
                      } else {
-                        val.value = crate::storage::value::Redis2Mongo::String(
+                        val.value = crate::storage::value::BSONic::String(
                            crate::storage::value::SmallStr::from_slice(val_bytes),
                         );
                      }
@@ -2245,7 +2245,7 @@ pub(super) fn handle_hello(conn: &mut Conn<'_>, raw: &[(*const u8, usize)]) {
       let out = &mut conn.parser.wbuf;
       crate::utils::resp::write_array_header(out, 14);
       crate::utils::resp::write_bulk(out, "server");
-      crate::utils::resp::write_bulk(out, "redis2mongo");
+      crate::utils::resp::write_bulk(out, "bsonic");
       crate::utils::resp::write_bulk(out, "version");
       crate::utils::resp::write_bulk(out, "8.2.0");
       crate::utils::resp::write_bulk(out, "proto");
@@ -2297,10 +2297,10 @@ pub(crate) fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 /// Offloads search commands to the vector pool to avoid stalling workers;
-/// `REDIS2MONGO_SEARCH_INLINE=1` overrides to keep them inline.
+/// `BSONIC_SEARCH_INLINE=1` overrides to keep them inline.
 fn search_offloaded() -> bool {
    static INLINE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-   !*INLINE.get_or_init(|| std::env::var("REDIS2MONGO_SEARCH_INLINE").is_ok_and(|v| v == "1"))
+   !*INLINE.get_or_init(|| std::env::var("BSONIC_SEARCH_INLINE").is_ok_and(|v| v == "1"))
 }
 
 pub(super) fn is_offloaded_ft(cmd: &[u8]) -> bool {

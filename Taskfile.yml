@@ -1,7 +1,7 @@
 version: "3"
 
 vars:
-   BINARY: redis2mongo
+   BINARY: bsonic
    VERSION: v0.5.0
 
 tasks:
@@ -57,30 +57,30 @@ tasks:
          - RUSTFLAGS="-C target-cpu=x86-64-v3 -C link-arg=-fuse-ld=lld" cargo build --release --bin {{.BINARY}}
 
    build-uring:
-      desc: "Release build with the experimental io_uring batched-send path (enable at runtime with REDIS2MONGO_IO_URING=1)"
+      desc: "Release build with the experimental io_uring batched-send path (enable at runtime with BSONIC_IO_URING=1)"
       cmds:
          - cargo build --release --features io-uring --bin {{.BINARY}}
 
    run-io:
-      desc: "Build and run Redis2Mongo with the io_uring batched-send path enabled"
+      desc: "Build and run BSONic with the io_uring batched-send path enabled"
       cmds:
          - task: build-uring
-         - REDIS2MONGO_IO_URING=1 target/release/{{.BINARY}}
+         - BSONIC_IO_URING=1 target/release/{{.BINARY}}
 
    run-pinned:
-      desc: "Run with workers and the vector pool pinned to disjoint cores (REDIS2MONGO_AFFINITY=auto) and a 50us busy-poll window"
+      desc: "Run with workers and the vector pool pinned to disjoint cores (BSONIC_AFFINITY=auto) and a 50us busy-poll window"
       cmds:
-         - REDIS2MONGO_AFFINITY=auto REDIS2MONGO_BUSY_POLL_US=50 target/release/{{.BINARY}}
+         - BSONIC_AFFINITY=auto BSONIC_BUSY_POLL_US=50 target/release/{{.BINARY}}
 
    run-aof:
       desc: "Run with the per-thread AOF enabled (everysec fsync) next to the RDB"
       cmds:
-         - REDIS2MONGO_AOF=1 REDIS2MONGO_AOF_FSYNC=everysec target/release/{{.BINARY}}
+         - BSONIC_AOF=1 BSONIC_AOF_FSYNC=everysec target/release/{{.BINARY}}
 
    docker-build-portable:
       desc: "Docker image without the x86-64-v3 baseline, for pre-Haswell CPUs"
       cmds:
-         - docker build --build-arg TARGET_CPU=x86-64 -t redis2mongo:portable .
+         - docker build --build-arg TARGET_CPU=x86-64 -t bsonic:portable .
 
    test:
       desc: Run tests with summary
@@ -95,7 +95,7 @@ tasks:
          - python3 tests/e2e/python/run.py {{.CLI_ARGS}}
 
    bench-local:
-      desc: "Start a throwaway Redis2Mongo, run the Go bench with CLI_ARGS, stop it (e.g. task bench-local -- -m lat)"
+      desc: "Start a throwaway BSONic, run the Go bench with CLI_ARGS, stop it (e.g. task bench-local -- -m lat)"
       cmds:
          - task: build
          - ./scripts/bench_local.sh {{.CLI_ARGS}}
@@ -157,7 +157,7 @@ tasks:
          - task: build
          - mkdir -p temp/bench
          - cd bench && go build -o ../temp/bench/fyrobench .
-         - python3 scripts/bench_stable.py --server current=target/release/redis2mongo --tcp-bench temp/bench/fyrobench --wait-idle 60 --out temp/bench/stable {{.CLI_ARGS}}
+         - python3 scripts/bench_stable.py --server current=target/release/bsonic --tcp-bench temp/bench/fyrobench --wait-idle 60 --out temp/bench/stable {{.CLI_ARGS}}
 
    bench-rust:
       desc: "Criterion micro-benchmarks: RESP parse, GET/SET, distance kernels, HNSW build/search"
@@ -178,15 +178,15 @@ tasks:
          - CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=none RUSTFLAGS="-C force-frame-pointers=yes -C target-cpu=x86-64-v3 -C link-arg=-fuse-ld=lld" cargo build --release --bin {{.BINARY}}
 
    perf-record:
-      desc: "Record a CPU profile of a running server for 20s (PID=<pid>, default: pidof redis2mongo)"
+      desc: "Record a CPU profile of a running server for 20s (PID=<pid>, default: pidof bsonic)"
       cmds:
-         - perf record -F 999 -g --call-graph fp -p {{.PID | default "$(pidof redis2mongo)"}} -o temp/perf.data -- sleep 20
+         - perf record -F 999 -g --call-graph fp -p {{.PID | default "$(pidof bsonic)"}} -o temp/perf.data -- sleep 20
          - perf report -i temp/perf.data --no-children --percent-limit 1 --stdio | head -80
 
    perf-stat:
       desc: "Cache misses / IPC of a running server for 10s (PID=<pid>)"
       cmds:
-         - perf stat -e cycles,instructions,cache-references,cache-misses,L1-dcache-load-misses,LLC-load-misses,branch-misses -p {{.PID | default "$(pidof redis2mongo)"}} -- sleep 10
+         - perf stat -e cycles,instructions,cache-references,cache-misses,L1-dcache-load-misses,LLC-load-misses,branch-misses -p {{.PID | default "$(pidof bsonic)"}} -- sleep 10
 
    flamegraph:
       desc: "Flamegraph SVG from temp/perf.data (needs inferno: cargo install inferno)"
@@ -219,7 +219,7 @@ tasks:
          - cargo pgo bolt optimize --with-pgo
 
    without-tcp:
-      desc: "Full in-memory suite against Redis2Mongo without TCP/network bottleneck, plus a PG cache-path smoke run"
+      desc: "Full in-memory suite against BSONic without TCP/network bottleneck, plus a PG cache-path smoke run"
       cmds:
          - cargo bench --bench pg_cache_bench -- --smoke
          - cargo bench --bench without_tcp -- {{.CLI_ARGS}}
@@ -231,12 +231,12 @@ tasks:
          - cargo bench --bench without_tcp -- bench {{.CLI_ARGS}}
 
    bench-all-v:
-      desc: "Combined Redis2Mongo RESP (Go TCP, KV+pub/sub+mix, no vectors) + dbcache proxy benchmark — starts its own throwaway server"
+      desc: "Combined BSONic RESP (Go TCP, KV+pub/sub+mix, no vectors) + dbcache proxy benchmark — starts its own throwaway server"
       cmds:
          - task: build
          - echo ""
          - echo "══════════════════════════════════════════════════════════════════════"
-         - echo "  bench-all-v  ▶  Section 1 — Redis2Mongo RESP  (Go goroutine TCP clients)"
+         - echo "  bench-all-v  ▶  Section 1 — BSONic RESP  (Go goroutine TCP clients)"
          - echo "══════════════════════════════════════════════════════════════════════"
          - ./scripts/bench_local.sh -m bench {{.CLI_ARGS}}
          - echo ""
@@ -271,12 +271,12 @@ tasks:
          - cargo bench --bench pg_cache_bench -- --smoke {{.CLI_ARGS}}
 
    bench-full:
-      desc: "Full Redis2Mongo suite skipping the slow vector/KNN phase: KV, Pub/Sub, mixed types"
+      desc: "Full BSONic suite skipping the slow vector/KNN phase: KV, Pub/Sub, mixed types"
       cmds:
          - cd bench && go run . -m bench {{.CLI_ARGS}}
 
-   bench-redis2mongo:
-      desc: "Full suite against Redis2Mongo: KV, Pub/Sub, INCR, Hash, List, Set, ZSet, JSON, TTL, HotKey, Queue, Stream, Bitmap, HLL, Geo"
+   bench-bsonic:
+      desc: "Full suite against BSONic: KV, Pub/Sub, INCR, Hash, List, Set, ZSet, JSON, TTL, HotKey, Queue, Stream, Bitmap, HLL, Geo"
       cmds:
          - cd bench && go run .
 
@@ -291,8 +291,8 @@ tasks:
          - cd bench && go run . -p 6379
 
    # ── No-flush variants: keyspace accumulates for peak-RSS measurement ────────
-   bench-redis2mongo-f:
-      desc: "Full Redis2Mongo suite without flushing between phases: keyspace accumulates, final RSS + key count reported"
+   bench-bsonic-f:
+      desc: "Full BSONic suite without flushing between phases: keyspace accumulates, final RSS + key count reported"
       cmds:
          - cd bench && go run . -f
 
@@ -307,8 +307,8 @@ tasks:
          - cd bench && go run . -p 6379 -f
 
    # ── Targeted single-mode runs ─────────────────────────────────────────────
-   bench-redis2mongo-kv:
-      desc: KV-only benchmark on Redis2Mongo (Pipeline-64 SET, Pipelined SET/GET)
+   bench-bsonic-kv:
+      desc: KV-only benchmark on BSONic (Pipeline-64 SET, Pipelined SET/GET)
       cmds:
          - cd bench && go run . -m key
 
@@ -317,8 +317,8 @@ tasks:
       cmds:
          - cd bench && go run . -p 6379 -m key
 
-   bench-redis2mongo-pub:
-      desc: Pub/Sub-only benchmark on Redis2Mongo
+   bench-bsonic-pub:
+      desc: Pub/Sub-only benchmark on BSONic
       cmds:
          - cd bench && go run . -m pub
 
@@ -327,8 +327,8 @@ tasks:
       cmds:
          - cd bench && go run . -p 6379 -m pub
 
-   bench-redis2mongo-mix:
-      desc: "Mixed data-type benchmark on Redis2Mongo (INCR, Hash, List, Set, ZSet, JSON, TTL, Stream, Bitmap, HLL, Geo)"
+   bench-bsonic-mix:
+      desc: "Mixed data-type benchmark on BSONic (INCR, Hash, List, Set, ZSet, JSON, TTL, Stream, Bitmap, HLL, Geo)"
       cmds:
          - cd bench && go run . -m mix
 
@@ -337,8 +337,8 @@ tasks:
       cmds:
          - cd bench && go run . -p 6379 -m mix
 
-   bench-redis2mongo-vec:
-      desc: Vector search benchmark on Redis2Mongo (load, KNN, filtered KNN)
+   bench-bsonic-vec:
+      desc: Vector search benchmark on BSONic (load, KNN, filtered KNN)
       cmds:
          - cd bench && go run . -m vec
 
@@ -348,7 +348,7 @@ tasks:
          - cd bench && go run . -p 6379 -m vec
 
    bench-fyro-cluster-f:
-      desc: "benchmark Redis2Mongo cluster without flushing between phases: keyspace accumulates, final RSS + key count reported"
+      desc: "benchmark BSONic cluster without flushing between phases: keyspace accumulates, final RSS + key count reported"
       cmds:
          - cd bench && go run . -f -cluster 127.0.0.1:8000,127.0.0.1:8001,127.0.0.1:8002
 
@@ -363,12 +363,12 @@ tasks:
          - cd bench && go run . -cluster 127.0.0.1:7001,127.0.0.1:7002,127.0.0.1:7003,127.0.0.1:7004,127.0.0.1:7005,127.0.0.1:7006,127.0.0.1:7007,127.0.0.1:7008,127.0.0.1:7009,127.0.0.1:7010,127.0.0.1:7011,127.0.0.1:7012
 
    bench-fyro-cluster:
-      desc: "benchmark Redis2Mongo cluster: 3 nodes x 2 workers = 6 (pair with bench-redis-cluster)"
+      desc: "benchmark BSONic cluster: 3 nodes x 2 workers = 6 (pair with bench-redis-cluster)"
       cmds:
          - cd bench && go run . -cluster 127.0.0.1:8000,127.0.0.1:8001,127.0.0.1:8002
 
    bench-fyro-cluster-12:
-      desc: "benchmark Redis2Mongo cluster: 3 nodes x 4 workers = 12 (pair with bench-redis-cluster-12)"
+      desc: "benchmark BSONic cluster: 3 nodes x 4 workers = 12 (pair with bench-redis-cluster-12)"
       cmds:
          - cd bench && go run . -cluster 127.0.0.1:8000,127.0.0.1:8001,127.0.0.1:8002
 
@@ -449,13 +449,13 @@ tasks:
    fyro-rmi:
      desc: rmi Fyro
      cmds:
-       -  docker rmi og-m-redis2mongo-a og-m-redis2mongo-b og-m-redis2mongo-c
+       -  docker rmi og-m-bsonic-a og-m-bsonic-b og-m-bsonic-c
 
    fyro-dock:
-     desc: redis2mongo runing under docker with 1 worker && 10K keys
+     desc: bsonic runing under docker with 1 worker && 10K keys
      cmds:
-       - docker build -t redis2mongo .
-       - docker run -d --name redis2mongo-1k -p 8000:8000 -e REDIS2MONGO_WORKERS=1 redis2mongo
+       - docker build -t bsonic .
+       - docker run -d --name bsonic-1k -p 8000:8000 -e BSONIC_WORKERS=1 bsonic
 
    redis-clean:
       desc: Flush all data from every Redis Cluster master node (6 masters)

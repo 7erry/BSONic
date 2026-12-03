@@ -1,5 +1,5 @@
 use crate::storage::store::Store;
-use crate::storage::value::{Redis2Mongo, SmallStr, StoreValue};
+use crate::storage::value::{BSONic, SmallStr, StoreValue};
 
 #[inline]
 pub fn count_ones_fast(slice: &[u8]) -> usize {
@@ -45,7 +45,7 @@ impl Store {
             if value {
                s.as_bytes_mut()[byte_idx] |= 1 << bit_idx;
             }
-            val.value = Redis2Mongo::String(s);
+            val.value = BSONic::String(s);
             val.expires_ms = 0;
             return Ok(0u8);
          }

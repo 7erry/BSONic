@@ -1,21 +1,21 @@
 //! redis-cli against a live server, then the MongoDB driver against Atlas.
-//! The URI comes from `REDIS2MONGO_DB_UPSTREAM` and is never written here.
+//! The URI comes from `BSONIC_DB_UPSTREAM` and is never written here.
 
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use redis2mongo::dbcache::atlas_kv;
+use bsonic::dbcache::atlas_kv;
 
 const REDIS_CLI: &str = "/opt/homebrew/bin/redis-cli";
-const PREFIX: &str = "redis2mongo_test_";
+const PREFIX: &str = "bsonic_test_";
 
 #[test]
 fn redis_cli_types_round_trip_through_atlas() {
-   let upstream = std::env::var("REDIS2MONGO_DB_UPSTREAM")
-      .expect("REDIS2MONGO_DB_UPSTREAM must be a mongodb URI");
+   let upstream = std::env::var("BSONIC_DB_UPSTREAM")
+      .expect("BSONIC_DB_UPSTREAM must be a mongodb URI");
    assert!(
       upstream.starts_with("mongodb://") || upstream.starts_with("mongodb+srv://"),
-      "REDIS2MONGO_DB_UPSTREAM must be a mongodb URI"
+      "BSONIC_DB_UPSTREAM must be a mongodb URI"
    );
    let version = Command::new(REDIS_CLI)
       .arg("--version")
@@ -28,7 +28,7 @@ fn redis_cli_types_round_trip_through_atlas() {
    let mut child = spawn_server(port, &upstream, true);
    if !wait_ping(port, Duration::from_secs(20)) {
       let _ = child.kill();
-      panic!("redis2mongo did not answer PING: {:?}", child.wait_with_output().ok());
+      panic!("bsonic did not answer PING: {:?}", child.wait_with_output().ok());
    }
 
    let stamp = std::process::id();
@@ -55,13 +55,13 @@ fn redis_cli_types_round_trip_through_atlas() {
 
 #[test]
 fn db_upstream_flag_mirrors_without_env() {
-   let upstream = std::env::var("REDIS2MONGO_DB_UPSTREAM")
-      .expect("REDIS2MONGO_DB_UPSTREAM must be a mongodb URI");
+   let upstream = std::env::var("BSONIC_DB_UPSTREAM")
+      .expect("BSONIC_DB_UPSTREAM must be a mongodb URI");
    let port = 21000 + (std::process::id() % 2000) as u16;
    let mut child = spawn_server(port, &upstream, false);
    if !wait_ping(port, Duration::from_secs(20)) {
       let _ = child.kill();
-      panic!("redis2mongo --db-upstream did not answer PING");
+      panic!("bsonic --db-upstream did not answer PING");
    }
    let key = format!("flag_{}", std::process::id());
    let result = std::panic::catch_unwind(|| {
@@ -81,7 +81,7 @@ fn db_upstream_flag_mirrors_without_env() {
 
 fn check_string_miss(port: u16, key: &str) {
    atlas_kv::upsert_at(
-      "redis2mongo",
+      "bsonic",
       &format!("{PREFIX}string"),
       "string",
       key,
@@ -206,7 +206,7 @@ fn check_sets(port: u16, key: &str) {
    redis(port, &["SMOVE", key, &other, "m"]);
    assert!(atlas("set", &other).contains("\"m\""));
    let stored = redis(port, &["SUNIONSTORE", &dest, key, &other]);
-   let found = atlas_kv::find_payload("redis2mongo", &format!("{PREFIX}set"), &dest).ok().flatten();
+   let found = atlas_kv::find_payload("bsonic", &format!("{PREFIX}set"), &dest).ok().flatten();
    assert!(
       found.as_ref().is_some_and(|(_, payload)| payload.contains("\"n\"")),
       "sunionstore reply {stored:?} atlas {found:?}"
@@ -359,7 +359,7 @@ fn check_json(port: u16, key: &str) {
 
 fn atlas(kind: &str, key: &str) -> String {
    let collection = format!("{PREFIX}{kind}");
-   let found = atlas_kv::find_payload("redis2mongo", &collection, key)
+   let found = atlas_kv::find_payload("bsonic", &collection, key)
       .unwrap_or_else(|err| panic!("{kind} {key}: {err}"));
    let Some((type_name, payload)) = found else {
       panic!("missing atlas doc {collection} {key}");
@@ -371,7 +371,7 @@ fn atlas(kind: &str, key: &str) -> String {
 fn cleanup(port: u16, kind: &str, key: &str) {
    let _ = redis(port, &["DEL", key]);
    let collection = format!("{PREFIX}{kind}");
-   if let Ok(Some(_)) = atlas_kv::find_payload("redis2mongo", &collection, key) {
+   if let Ok(Some(_)) = atlas_kv::find_payload("bsonic", &collection, key) {
       panic!("atlas doc {kind}/{key} survived DEL");
    }
 }
@@ -394,23 +394,23 @@ fn redis(port: u16, args: &[&str]) -> String {
 
 fn spawn_server(port: u16, upstream: &str, from_env: bool) -> std::process::Child {
    let db_port = port + 1;
-   let rdb = std::env::temp_dir().join(format!("redis2mongo-atlas-{port}.rdb"));
-   let mut cmd = Command::new(env!("CARGO_BIN_EXE_redis2mongo"));
-   cmd.env("REDIS2MONGO_ATLAS_DB", "redis2mongo")
-      .env("REDIS2MONGO_ATLAS_COLLECTION_PREFIX", PREFIX)
-      .env("REDIS2MONGO_BIND", "127.0.0.1")
-      .env("REDIS2MONGO_WORKERS", "1")
-      .env("REDIS2MONGO_RDB_INTERVAL", "0")
-      .env("REDIS2MONGO_RDB_PATH", rdb)
-      .env("REDIS2MONGO_DB_BIND", "127.0.0.1")
+   let rdb = std::env::temp_dir().join(format!("bsonic-atlas-{port}.rdb"));
+   let mut cmd = Command::new(env!("CARGO_BIN_EXE_bsonic"));
+   cmd.env("BSONIC_ATLAS_DB", "bsonic")
+      .env("BSONIC_ATLAS_COLLECTION_PREFIX", PREFIX)
+      .env("BSONIC_BIND", "127.0.0.1")
+      .env("BSONIC_WORKERS", "1")
+      .env("BSONIC_RDB_INTERVAL", "0")
+      .env("BSONIC_RDB_PATH", rdb)
+      .env("BSONIC_DB_BIND", "127.0.0.1")
       .stdout(Stdio::null())
       .stderr(Stdio::piped());
    if from_env {
-      cmd.env("REDIS2MONGO_DB_UPSTREAM", upstream)
-         .env("REDIS2MONGO_PORT", port.to_string())
-         .env("REDIS2MONGO_DB_PORT", db_port.to_string());
+      cmd.env("BSONIC_DB_UPSTREAM", upstream)
+         .env("BSONIC_PORT", port.to_string())
+         .env("BSONIC_DB_PORT", db_port.to_string());
    } else {
-      cmd.env_remove("REDIS2MONGO_DB_UPSTREAM").args([
+      cmd.env_remove("BSONIC_DB_UPSTREAM").args([
          "--port",
          &port.to_string(),
          "--db-port",
@@ -419,7 +419,7 @@ fn spawn_server(port: u16, upstream: &str, from_env: bool) -> std::process::Chil
          upstream,
       ]);
    }
-   cmd.spawn().expect("spawn redis2mongo")
+   cmd.spawn().expect("spawn bsonic")
 }
 
 fn wait_ping(port: u16, limit: Duration) -> bool {

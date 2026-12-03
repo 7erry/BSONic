@@ -3,7 +3,7 @@ use std::cell::Cell;
 use serde_json::{Map, Value, json};
 
 use super::store::Store;
-use super::value::Redis2Mongo;
+use super::value::BSONic;
 use crate::dbcache::atlas_kv;
 
 thread_local! {
@@ -136,13 +136,13 @@ pub fn sync_key(store: &Store, key: &[u8]) {
       None => atlas_kv::delete_key(key),
    };
    if let Err(err) = result {
-      eprintln!("redis2mongo: atlas mirror failed for key {key}: {err}");
+      eprintln!("bsonic: atlas mirror failed for key {key}: {err}");
    }
 }
 
-fn encode(value: &Redis2Mongo, hinted: &str) -> (String, String) {
+fn encode(value: &BSONic, hinted: &str) -> (String, String) {
    let (kind, payload) = match value {
-      Redis2Mongo::String(text) => {
+      BSONic::String(text) => {
          let bytes = text.as_bytes();
          if hinted == "bitmap" {
             ("bitmap", json!({ "bytes_hex": hex(bytes) }))
@@ -155,11 +155,11 @@ fn encode(value: &Redis2Mongo, hinted: &str) -> (String, String) {
             }
          }
       }
-      Redis2Mongo::List(list) => {
+      BSONic::List(list) => {
          let items: Vec<&str> = list.iter().collect();
          ("list", json!({ "items": items }))
       }
-      Redis2Mongo::Hash(hash) => {
+      BSONic::Hash(hash) => {
          let mut fields = Map::new();
          for (field, field_value) in hash.iter() {
             fields.insert(
@@ -169,7 +169,7 @@ fn encode(value: &Redis2Mongo, hinted: &str) -> (String, String) {
          }
          ("hash", json!({ "fields": fields }))
       }
-      Redis2Mongo::Set(set) => {
+      BSONic::Set(set) => {
          let members: Vec<String> = set
             .iter()
             .map(|member| {
@@ -178,7 +178,7 @@ fn encode(value: &Redis2Mongo, hinted: &str) -> (String, String) {
             .collect();
          ("set", json!({ "members": members }))
       }
-      Redis2Mongo::ZSet(zset) => {
+      BSONic::ZSet(zset) => {
          if hinted == "geo" {
             let points: Vec<Value> = zset
                .iter()
@@ -205,7 +205,7 @@ fn encode(value: &Redis2Mongo, hinted: &str) -> (String, String) {
             ("zset", json!({ "entries": entries }))
          }
       }
-      Redis2Mongo::Stream(stream) => {
+      BSONic::Stream(stream) => {
          let mut entries = Vec::new();
          stream.for_each(|id, fields| {
             let mut object = Map::new();
@@ -216,7 +216,7 @@ fn encode(value: &Redis2Mongo, hinted: &str) -> (String, String) {
          });
          ("stream", json!({ "entries": entries }))
       }
-      Redis2Mongo::Json(text) => {
+      BSONic::Json(text) => {
          let parsed = serde_json::from_str::<Value>(text).unwrap_or(Value::String(text.to_string()));
          ("json", json!({ "json": parsed }))
       }

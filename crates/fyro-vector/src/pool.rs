@@ -56,8 +56,8 @@ pub fn global() -> &'static Pool {
    GLOBAL.get_or_init(|| {
       let configured = CONFIG.load().as_ref().map(|c| (**c).clone());
       let (threads, cores) = configured.unwrap_or_else(|| {
-         let env_threads = std::env::var("REDIS2MONGO_SEARCH_THREADS")
-            .or_else(|_| std::env::var("REDIS2MONGO_WORKERS"))
+         let env_threads = std::env::var("BSONIC_SEARCH_THREADS")
+            .or_else(|_| std::env::var("BSONIC_WORKERS"))
             .ok()
             .and_then(|v| v.parse::<usize>().ok())
             .filter(|&t| t > 0);

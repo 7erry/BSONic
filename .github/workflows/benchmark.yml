@@ -84,7 +84,7 @@ jobs:
             });
 
             const botComment = comments.data.find(comment =>
-              comment.user.type === 'Bot' && comment.body.includes('⚡ Redis2Mongo Automated Benchmark Comparison')
+              comment.user.type === 'Bot' && comment.body.includes('⚡ BSONic Automated Benchmark Comparison')
             );
 
             if (botComment) {

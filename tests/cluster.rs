@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use redis2mongo::cluster::{
+use bsonic::cluster::{
    ClusterConfig, Frame, FrameCodec, MessageType, MutationKind, MutationLog, MutationRecord,
    NodeInfo, NodeRole, ReplicationStream, RouteDecision, Slot, SlotRange, Topology,
    decode_replication_message, encode_replication_message, hash_slot, route_command,
@@ -89,12 +89,12 @@ fn replication_log_and_stream_are_strict_and_idempotent() {
 
    let mut entry = record();
    entry.offset = 1;
-   let message = redis2mongo::cluster::ReplicationMessage::Entry(std::sync::Arc::new(entry));
+   let message = bsonic::cluster::ReplicationMessage::Entry(std::sync::Arc::new(entry));
    let bytes = encode_replication_message(&message).unwrap();
    assert_eq!(decode_replication_message(&bytes).unwrap(), message);
    let mut stream = ReplicationStream::default();
    stream
-      .apply(&redis2mongo::cluster::ReplicationMessage::Begin {
+      .apply(&bsonic::cluster::ReplicationMessage::Begin {
          epoch: 1,
          from_offset: 1,
          identity: [7; 16],
@@ -122,7 +122,7 @@ fn frame_codec_round_trips_cluster_ping() {
 
 #[test]
 fn replication_begin_identity_codec_is_strict() {
-   let message = redis2mongo::cluster::ReplicationMessage::Begin {
+   let message = bsonic::cluster::ReplicationMessage::Begin {
       epoch: 4,
       from_offset: 9,
       identity: [3; 16],
@@ -134,9 +134,9 @@ fn replication_begin_identity_codec_is_strict() {
 
 #[test]
 fn routed_string_runs_recheck_each_slot_and_consume_asking_once() {
-   use redis2mongo::handler::{Conn, net::Stream};
-   use redis2mongo::pubsub::{PubSub, WorkerNotifier};
-   use redis2mongo::storage::store::Store;
+   use bsonic::handler::{Conn, net::Stream};
+   use bsonic::pubsub::{PubSub, WorkerNotifier};
+   use bsonic::storage::store::Store;
    use std::sync::Arc;
 
    let mut base = Store::with_config_workers(2, usize::MAX, 1);
@@ -254,8 +254,8 @@ fn routed_string_runs_recheck_each_slot_and_consume_asking_once() {
 
 #[test]
 fn discovery_uses_live_slots_and_complete_resp2_shard_fields() {
-   use redis2mongo::commands::connection::cluster_cmd;
-   use redis2mongo::storage::store::Store;
+   use bsonic::commands::connection::cluster_cmd;
+   use bsonic::storage::store::Store;
    let mut store = Store::with_config_workers(2, usize::MAX, 1);
    *store.cluster = config();
    let mut topology = store.cluster.topology.clone();

@@ -8,13 +8,13 @@ order: 18
 
 Released: August 2026
 
-v0.1.2 focuses on lowering idle and workload memory without changing Redis2Mongo's Redis-compatible command surface. It replaces eager allocation and duplicate collection indexes with compact representations that grow and reclaim capacity with the workload.
+v0.1.2 focuses on lowering idle and workload memory without changing BSONic's Redis-compatible command surface. It replaces eager allocation and duplicate collection indexes with compact representations that grow and reclaim capacity with the workload.
 
 ## Memory Result
 
 - Peak RSS dropped from roughly **600 MB to 247 MB**, about a **59% reduction**.
 - Average RSS is now approximately **134 MB** and idle RSS is approximately **4 MB**.
-- The same benchmark measured the six-node Redis Cluster at **650 MB peak RSS**, so one Redis2Mongo node uses about **62% less peak memory** while retaining higher throughput across the documented workloads.
+- The same benchmark measured the six-node Redis Cluster at **650 MB peak RSS**, so one BSONic node uses about **62% less peak memory** while retaining higher throughput across the documented workloads.
 
 ## Compact Storage
 
@@ -29,7 +29,7 @@ v0.1.2 focuses on lowering idle and workload memory without changing Redis2Mongo
 
 - Packed the writer lock, occupied flag, and seqlock generation into one atomic state word.
 - Changed map entries to hold values in place, removing the extra `ValueBox` allocation and pointer swap.
-- Reduced the initial shard table to eight slots and made `REDIS2MONGO_MAX_KEYS` an admission limit rather than an eager reservation request.
+- Reduced the initial shard table to eight slots and made `BSONIC_MAX_KEYS` an admission limit rather than an eager reservation request.
 - Increased shard load factor to 90% and added safe compaction for underutilized tables.
 - Hardened concurrent `clear`, growth, iteration, and reclamation with new stress tests.
 - Split `customhash` into focused API, shard, operations, key, and EBR modules.
@@ -59,6 +59,6 @@ v0.1.2 focuses on lowering idle and workload memory without changing Redis2Mongo
 
 ## Upgrade Notes
 
-- The default `REDIS2MONGO_MAX_KEYS` remains `1000`. Increase it explicitly for larger deployments; doing so no longer preallocates the full hash table.
+- The default `BSONIC_MAX_KEYS` remains `1000`. Increase it explicitly for larger deployments; doing so no longer preallocates the full hash table.
 - `INFO` reports the application version from Cargo package metadata, preventing future code/docs version drift.
 - No command or RDB format migration is required from v0.1.1.

@@ -1,10 +1,10 @@
-use redis2mongo::utils::parser::{ParseResult, RespParser};
+use bsonic::utils::parser::{ParseResult, RespParser};
 use std::time::Instant;
 
 #[test]
 fn bench_pure_resp_parser_throughput() {
    println!("\n==========================================================================");
-   println!("          ⚡ REDIS2MONGO REDIS RESP PROTOCOL PARSER BENCHMARK ⚡");
+   println!("          ⚡ BSONIC REDIS RESP PROTOCOL PARSER BENCHMARK ⚡");
    println!("==========================================================================\n");
 
    // 1. Prepare raw Redis RESP payloads

@@ -1,12 +1,12 @@
 ---
 title: Architecture
-description: Redis2Mongo's concurrent data path, compact storage, and adaptive memory maintenance.
+description: BSONic's concurrent data path, compact storage, and adaptive memory maintenance.
 order: 15
 ---
 
 ## Overview
 
-Redis2Mongo combines seven key architectural decisions:
+BSONic combines seven key architectural decisions:
 
 1. **Thread-per-core I/O** — one epoll loop per configured worker via `mio`, with `SO_REUSEPORT` for TCP and `dup` socket cloning for Unix domain sockets
 2. **Guarded concurrent hash map** — sharded open addressing with atomic table publication, EBR lifetime protection, map admission and per-entry read/write guards; shards start at 8,192 slots
@@ -66,7 +66,7 @@ Client → TCP (SO_REUSEPORT) → Worker Thread (epoll)
 
 ### Memory layout
 
-The current 64-bit build has a 24-byte CompactKey, 24-byte SmallStr, 24-byte Redis2Mongo enum, 32-byte StoreValue and a **64-byte, cache-line-aligned `Entry<StoreValue>`** (`#[repr(C, align(64))]`). Compile-time and regression assertions cover these layouts. Payload allocations are additional memory.
+The current 64-bit build has a 24-byte CompactKey, 24-byte SmallStr, 24-byte BSONic enum, 32-byte StoreValue and a **64-byte, cache-line-aligned `Entry<StoreValue>`** (`#[repr(C, align(64))]`). Compile-time and regression assertions cover these layouts. Payload allocations are additional memory.
 
 CompactKey stores up to twenty-three bytes inline and has a special inline representation for eligible twenty-four-byte keys; the key fills the space the entry's 64-byte alignment would otherwise leave as padding. SmallStr stores up to twenty-three value bytes inline. Longer strings allocate payload storage. Empty shards begin with 8,192 slots and grow as needed.
 
@@ -119,7 +119,7 @@ The six added regressions cover deep binary pipelines and command boundaries, ma
 
 ## Memory Allocation and Reclamation
 
-Redis2Mongo uses the internal `rust-zmalloc` layer backed by mimalloc. Live allocated
+BSONic uses the internal `rust-zmalloc` layer backed by mimalloc. Live allocated
 bytes are tracked by per-CPU striped counters over every allocation, so
 `used_memory` in `INFO` is the analogue of Redis's `zmalloc_used_memory` and
 `mem_fragmentation_ratio` is a real `rss / used` figure rather than `rss / rss`.
@@ -144,7 +144,7 @@ Memory maintenance runs outside command hot paths:
 
 ## Redis Lua Scripting Engine
 
-Redis2Mongo embeds a full Redis-compatible Lua 5.4 scripting runtime powered by `mlua`:
+BSONic embeds a full Redis-compatible Lua 5.4 scripting runtime powered by `mlua`:
 
 - **Commands**: `EVAL`, `EVALSHA`, `SCRIPT LOAD`, `SCRIPT EXISTS`, and `SCRIPT FLUSH`
 - **Pre-compiled SHA1 digest caching**: Scripts are compiled once and executed repeatedly via SHA1 digest lookup with zero compile latency

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Redis2Mongo are documented in this file.
+All notable changes to BSONic are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 ## [Unreleased]
+
+## [0.6.2] - 2026-12-03
+
+### Changed
+- Renamed Redis2Mongo to **BSONic**, a Redis-compatible server that stores data in MongoDB Atlas. The package and binary are `bsonic`, the cache-proxy crate is `bsonic-dbcache`, environment variables use the `BSONIC_` prefix, and the Docker image is `7erry/bsonic`.
 
 ## [0.6.0] - 2026-11-22
 
@@ -34,7 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Formal Slot Range Invariants**: SMT machine-checked proofs in Verus (`proofs/verus/slot_ranges.rs`) verifying boundaries and coverage across 16,384 cluster hash slots.
 - **Cluster E2E Integration Suite**: Comprehensive multi-node cluster failover test harness in Python (`cluster_e2e.py`) and cluster Go benchmarks (`bench/cluster.go`).
-- **Configurable `io_uring`**: Opt-in runtime `io_uring` batched socket sends via Docker Compose (`REDIS2MONGO_IO_URING=1`) with transparent fallback to `send(2)`.
+- **Configurable `io_uring`**: Opt-in runtime `io_uring` batched socket sends via Docker Compose (`BSONIC_IO_URING=1`) with transparent fallback to `send(2)`.
 - **Intelligent CI/CD Routing & Labels**: Fast per-push checks (`test`, `lint`, `verus`), label-based targeted testing (`test-case`, `e2e-testcase`, `benchmark-validation`), and automated PR labeling.
 - **Automated Scoped Changeset Releases**: Tag release workflow reading version-scoped changelogs directly from `.changeset/<version>-changeset.md`.
 
@@ -77,7 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Unix Domain Socket Support (`unix-sockets`)** — Added high-performance Unix domain socket transport support via the `unix-sockets` feature. Clients can connect over local IPC sockets via `unix:/path/to/socket.sock` or `--unix-socket <path>`, reducing localhost round-trip latency to a third compared to loopback TCP. Features multi-worker listener cloning (`dup`) allowing all worker threads to accept incoming Unix connections concurrently.
-- **Redis Lua Scripting Engine (`EVAL`, `EVALSHA`, `SCRIPT`)** — Full Redis-compatible Lua 5.4 scripting runtime powered by `mlua` 0.12.2. Features re-entrant `redis.call` and `redis.pcall` dispatch directly into Redis2Mongo's command pipeline, pre-compiled SHA1 digest caching, generational garbage collection, isolated script execution state, and zero-allocation RESP type conversions.
+- **Redis Lua Scripting Engine (`EVAL`, `EVALSHA`, `SCRIPT`)** — Full Redis-compatible Lua 5.4 scripting runtime powered by `mlua` 0.12.2. Features re-entrant `redis.call` and `redis.pcall` dispatch directly into BSONic's command pipeline, pre-compiled SHA1 digest caching, generational garbage collection, isolated script execution state, and zero-allocation RESP type conversions.
 - **In-Process L1 Cache Routing for DB Cache** — Direct memory-mapped query result routing between the DB cache proxy and the KV storage engine. Cache hits bypass TCP loopback overhead entirely, serving warm query results at raw in-process memory speeds.
 - **Pipelined `JSON.GET` Run Dispatcher** — Fast-path parser `try_fast_json_get_key_at` with batch slot and entry prefetching (`dispatch_json_get_run`) and direct raw bulk byte emission (`write_bulk_raw`). Batch window for `JSON.SET` expanded to 256.
 - **Greedy `SET` + `EXPIRE` Pair Absorption** — `try_fast_set_expire_pair_at` parser path greedily absorbs adjacent `SET key val` and `EXPIRE key ttl` command pairs directly out of the read buffer (up to 128 pairs per batch) into fused atomic writes under a single lock.
@@ -103,7 +108,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.0] - 2026-10-26
 
 ### Added
-- **DB Cache Proxy: mio event loop** — replaced thread-per-connection with N mio worker threads, each owning an `SO_REUSEPORT` `TcpListener` and a private `mio::Poll`. Thousands of connections are multiplexed on a fixed thread count with no thread spawning per client. `REDIS2MONGO_PROXY_WORKERS` controls the thread count (default: `num_cpus / 2`).
+- **DB Cache Proxy: mio event loop** — replaced thread-per-connection with N mio worker threads, each owning an `SO_REUSEPORT` `TcpListener` and a private `mio::Poll`. Thousands of connections are multiplexed on a fixed thread count with no thread spawning per client. `BSONIC_PROXY_WORKERS` controls the thread count (default: `num_cpus / 2`).
 - **`ProxyConn` state machine** — connections move through `Startup → Active → Dead` (or `Offloaded` for upstream/miss work). Cache-hit traffic is handled inline in `ActiveState` with no blocking pool involvement.
 - **`BlockingPool`** — bounded OS thread pool for upstream connections and cache misses. Cache-hit traffic — the dominant steady-state path — never enters the pool.
 - **`flush_out_batched`** — `handle_sync` accumulates response frames until `RELAY_FLUSH_BYTES` (32 KB) or the read buffer is drained, issuing one `write(2)` per pipeline batch instead of one per response. Extended-protocol throughput: **3.80M → 5.0M ops/sec** (+32%).
@@ -214,8 +219,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Blocking commands**: BLPOP, BRPOP, BLMOVE, BRPOPLPUSH, BZPOPMIN, BZPOPMAX, XREAD BLOCK and XREADGROUP BLOCK park the connection and wake only on writes to their keys, with per-worker timeout heaps.
 - **Stream consumer groups**: XREADGROUP (`>`, history, NOACK), XPENDING (summary/extended), XCLAIM, XAUTOCLAIM, XGROUP SETID/CREATECONSUMER/DELCONSUMER, XINFO STREAM/GROUPS/CONSUMERS; XADD `ms-*` IDs, MINID and approximate trimming with LIMIT. Groups persist in the RDB.
 - **Forkless point-in-time snapshots**: a per-entry snapshot bit lets writers hand pre-images to the saver, and values are encoded without cloning.
-- **Optional AOF** (`REDIS2MONGO_AOF=1`): per-thread state logs with global sequence numbers, k-way-merge replay, and a rewrite after every snapshot.
-- **Runtime knobs**: `REDIS2MONGO_AFFINITY=auto`, `REDIS2MONGO_WORKER_CORES`, `REDIS2MONGO_SEARCH_CORES`, `REDIS2MONGO_BUSY_POLL_US`, and an experimental `io-uring` feature for batched sends (`REDIS2MONGO_IO_URING=1`).
+- **Optional AOF** (`BSONIC_AOF=1`): per-thread state logs with global sequence numbers, k-way-merge replay, and a rewrite after every snapshot.
+- **Runtime knobs**: `BSONIC_AFFINITY=auto`, `BSONIC_WORKER_CORES`, `BSONIC_SEARCH_CORES`, `BSONIC_BUSY_POLL_US`, and an experimental `io-uring` feature for batched sends (`BSONIC_IO_URING=1`).
 - **Measurement**: open- and closed-loop latency histograms (`-m lat`), bytes per key (`-m mem`), ANN recall on SIFT/GIST or synthetic data (`-m ann`), JSON output with `scripts/bench_compare.py`, criterion micro-benchmarks, Valkey / Redis 8 baselines, perf/flamegraph/heaptrack tasks, and the `cargo pgo` flow.
 
 ### Optimized
@@ -231,7 +236,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero clippy warnings across all crates.
 
 ### Changed
-- `Entry` stays 64 bytes without a stored hash (shards rehash on growth). Inline keys and strings grew from 15 to 23 bytes; `Redis2Mongo` stays 24 bytes, enforced by static asserts.
+- `Entry` stays 64 bytes without a stored hash (shards rehash on growth). Inline keys and strings grew from 15 to 23 bytes; `BSONic` stays 24 bytes, enforced by static asserts.
 - Lists are a packed quicklist; sorted sets are chunked with a member → score index (ZSCORE O(1), ZRANK/ZREM O(log N) instead of O(N)); streams are varint-packed nodes.
 - Pipelined commands prefetch their slots and entries ahead of execution.
 - Active expiry is an adaptive 10 Hz cycle with a 25 ms budget instead of a fixed once-per-second scan.
@@ -316,7 +321,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Striped TTL Counters & Bloom Filters**: Optimized background expiration scan and maintenance intervals.
 
 ### Changed
-- **Key Admission Default**: Changed `REDIS2MONGO_MAX_KEYS` default to `0` (unlimited, matching Redis `maxmemory 0`).
+- **Key Admission Default**: Changed `BSONIC_MAX_KEYS` default to `0` (unlimited, matching Redis `maxmemory 0`).
 
 ---
 
@@ -342,7 +347,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Data Types**: List, Set, Sorted Set, JSON, Bitmap, HyperLogLog, Geospatial, Stream.
 - **Commands**: `SUBSTR`, `LCS`, `HRANDFIELD`, `HSCAN`, `EXPIRETIME`, `PEXPIRETIME`, `TOUCH`, `OBJECT`, `SORT`, `MULTI`/`EXEC`/`DISCARD`/`WATCH`/`UNWATCH`, `HELLO 3` (RESP3 protocol support).
-- **Authentication**: `REDIS2MONGO_AUTH` password protection.
+- **Authentication**: `BSONIC_AUTH` password protection.
 - **RDB v2**: Serialization and persistence for all data types.
 
 ### Optimized
@@ -354,6 +359,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2026-08-01
 
 ### Added
-- Initial release of Redis2Mongo (formerly FlashDB).
+- Initial release of BSONic (formerly FlashDB).
 - RESP2 protocol server with multi-threaded epoll I/O and lock-free concurrency.
 - Core String and Hash commands with RDB snapshot persistence.

@@ -1,5 +1,5 @@
 //! Standalone benchmark: std HashMap (SipHash) vs foldhash FixedState vs CustomMap
-//! Simulates redis2mongo-dbcache cache-key access patterns: prefixed 32-char hex string keys.
+//! Simulates bsonic-dbcache cache-key access patterns: prefixed 32-char hex string keys.
 //! Usage: cargo run --release --features bench-tools --bin hashmap_bench
 
 use customhash::CustomMap;

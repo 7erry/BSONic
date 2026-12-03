@@ -19,11 +19,11 @@
 ## Performance & Benchmark Impact
 
 <!--
-Redis2Mongo follows a strict Zero-Regression Policy.
+BSONic follows a strict Zero-Regression Policy.
 If this PR touches execution hot paths, data structures, or memory management, provide before/after benchmark results.
 -->
 
-- **Benchmark Command**: `task bench-redis2mongo` / `task bench-key-redis2mongo`
+- **Benchmark Command**: `task bench-bsonic` / `task bench-key-bsonic`
 - **Before**: `... ops/sec`
 - **After**: `... ops/sec`
 - **Binary Size Impact**: `...` (if applicable)

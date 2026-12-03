@@ -3,9 +3,9 @@ use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::Duration;
 
-use redis2mongo::pubsub::PubSub;
-use redis2mongo::storage::store::Store;
-use redis2mongo::worker::run_worker;
+use bsonic::pubsub::PubSub;
+use bsonic::storage::store::Store;
+use bsonic::worker::run_worker;
 
 fn spawn_server(auth: Option<&'static str>) -> u16 {
    let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

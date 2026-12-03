@@ -1,5 +1,5 @@
 // Temporary repro: concurrent INCR lost updates at the lib level.
-use redis2mongo::storage::store::Store;
+use bsonic::storage::store::Store;
 use std::sync::{Arc, Barrier};
 
 #[test]

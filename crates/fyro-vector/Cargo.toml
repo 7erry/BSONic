@@ -3,7 +3,7 @@ name = "fyro-vector"
 version = "0.6.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "Redis2Mongo vector engine: SIMD distance kernels, quantization, HNSW and exact (FLAT) search"
+description = "BSONic vector engine: SIMD distance kernels, quantization, HNSW and exact (FLAT) search"
 
 [lib]
 name = "fyro_vector"

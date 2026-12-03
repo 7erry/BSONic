@@ -17,7 +17,7 @@ use foldhash::{HashMap, HashSet};
 use std::collections::VecDeque;
 
 #[derive(Clone)]
-pub enum Redis2Mongo {
+pub enum BSONic {
    String(SmallStr),
    Hash(Box<HashInner>),
    List(Box<ListInner>),
@@ -27,24 +27,24 @@ pub enum Redis2Mongo {
    Stream(Box<crate::storage::stream::StreamData>),
 }
 
-impl Redis2Mongo {
+impl BSONic {
    pub fn compact_allocations(&mut self) {
       match self {
-         Redis2Mongo::Hash(inner) => match inner.as_mut() {
+         BSONic::Hash(inner) => match inner.as_mut() {
             HashInner::Compact(v) => v.shrink_to_fit(),
             HashInner::Full(m) => m.shrink_to_fit(),
          },
-         Redis2Mongo::List(inner) => inner.shrink_to_fit(),
-         Redis2Mongo::Set(inner) => match inner.as_mut() {
+         BSONic::List(inner) => inner.shrink_to_fit(),
+         BSONic::Set(inner) => match inner.as_mut() {
             SetInner::Integers(v) => v.shrink_to_fit(),
             SetInner::Compact(v) => v.shrink_to_fit(),
             SetInner::Full(v) => v.shrink_to_fit(),
          },
-         Redis2Mongo::ZSet(z) => z.shrink_to_fit(),
-         Redis2Mongo::Stream(s) => {
+         BSONic::ZSet(z) => z.shrink_to_fit(),
+         BSONic::Stream(s) => {
             s.groups.shrink_to_fit();
          }
-         Redis2Mongo::String(_) | Redis2Mongo::Json(_) => {}
+         BSONic::String(_) | BSONic::Json(_) => {}
       }
    }
 
@@ -188,7 +188,7 @@ impl Redis2Mongo {
 
 #[derive(Clone)]
 pub struct StoreValue {
-   pub value: Redis2Mongo,
+   pub value: BSONic,
    pub expires_ms: u64,
 }
 
@@ -264,7 +264,7 @@ impl StoreValue {
    #[inline]
    pub fn string(s: String) -> Self {
       Self {
-         value: Redis2Mongo::String(SmallStr::from_string(s)),
+         value: BSONic::String(SmallStr::from_string(s)),
          expires_ms: 0,
       }
    }
@@ -272,7 +272,7 @@ impl StoreValue {
    #[inline]
    pub fn string_small(s: SmallStr) -> Self {
       Self {
-         value: Redis2Mongo::String(s),
+         value: BSONic::String(s),
          expires_ms: 0,
       }
    }
@@ -280,7 +280,7 @@ impl StoreValue {
    #[inline]
    pub fn string_str(s: &str) -> Self {
       Self {
-         value: Redis2Mongo::String(SmallStr::new(s)),
+         value: BSONic::String(SmallStr::new(s)),
          expires_ms: 0,
       }
    }
@@ -295,7 +295,7 @@ impl StoreValue {
          }
       };
       Self {
-         value: Redis2Mongo::String(SmallStr::new(s)),
+         value: BSONic::String(SmallStr::new(s)),
          expires_ms,
       }
    }
@@ -310,7 +310,7 @@ impl StoreValue {
          }
       };
       Self {
-         value: Redis2Mongo::String(SmallStr::from_string(s)),
+         value: BSONic::String(SmallStr::from_string(s)),
          expires_ms,
       }
    }
@@ -322,7 +322,7 @@ impl StoreValue {
          .map(|(k, v)| (SmallStr::from_string(k), SmallStr::from_string(v)))
          .collect();
       Self {
-         value: Redis2Mongo::Hash(Box::new(HashInner::Full(Box::new(h)))),
+         value: BSONic::Hash(Box::new(HashInner::Full(Box::new(h)))),
          expires_ms: 0,
       }
    }
@@ -330,7 +330,7 @@ impl StoreValue {
    #[inline]
    pub fn list(l: VecDeque<String>) -> Self {
       Self {
-         value: Redis2Mongo::List(Box::new(ListValue::from_strs(l.iter().map(String::as_str)))),
+         value: BSONic::List(Box::new(ListValue::from_strs(l.iter().map(String::as_str)))),
          expires_ms: 0,
       }
    }
@@ -338,7 +338,7 @@ impl StoreValue {
    #[inline]
    pub fn set(s: HashSet<String>) -> Self {
       Self {
-         value: Redis2Mongo::Set(Box::new(SetInner::from_strings(s))),
+         value: BSONic::Set(Box::new(SetInner::from_strings(s))),
          expires_ms: 0,
       }
    }
@@ -346,7 +346,7 @@ impl StoreValue {
    #[inline]
    pub fn set_inner(s: SetInner) -> Self {
       Self {
-         value: Redis2Mongo::Set(Box::new(s)),
+         value: BSONic::Set(Box::new(s)),
          expires_ms: 0,
       }
    }
@@ -354,7 +354,7 @@ impl StoreValue {
    #[inline]
    pub fn zset(z: ZSetData) -> Self {
       Self {
-         value: Redis2Mongo::ZSet(Box::new(z)),
+         value: BSONic::ZSet(Box::new(z)),
          expires_ms: 0,
       }
    }
@@ -362,7 +362,7 @@ impl StoreValue {
    #[inline]
    pub fn json(j: JsonValue) -> Self {
       Self {
-         value: Redis2Mongo::Json(j.to_resp_string().into_boxed_str()),
+         value: BSONic::Json(j.to_resp_string().into_boxed_str()),
          expires_ms: 0,
       }
    }
@@ -370,7 +370,7 @@ impl StoreValue {
    #[inline]
    pub fn json_str(s: &str) -> Self {
       Self {
-         value: Redis2Mongo::Json(Box::from(s)),
+         value: BSONic::Json(Box::from(s)),
          expires_ms: 0,
       }
    }
@@ -378,7 +378,7 @@ impl StoreValue {
    #[inline]
    pub fn json_raw(s: String) -> Self {
       Self {
-         value: Redis2Mongo::Json(s.into_boxed_str()),
+         value: BSONic::Json(s.into_boxed_str()),
          expires_ms: 0,
       }
    }
@@ -386,7 +386,7 @@ impl StoreValue {
    #[inline]
    pub fn stream(s: crate::storage::stream::StreamData) -> Self {
       Self {
-         value: Redis2Mongo::Stream(Box::new(s)),
+         value: BSONic::Stream(Box::new(s)),
          expires_ms: 0,
       }
    }
@@ -423,7 +423,7 @@ impl StoreValue {
 }
 
 const _: () = assert!(std::mem::size_of::<SmallStr>() == 24);
-const _: () = assert!(std::mem::size_of::<Redis2Mongo>() == 24);
+const _: () = assert!(std::mem::size_of::<BSONic>() == 24);
 const _: () = assert!(std::mem::size_of::<StoreValue>() == 32);
 // 24-byte key + 8-byte state + 32-byte value: exactly one cache line.
 const _: () = assert!(std::mem::size_of::<customhash::Entry<StoreValue>>() == 64);

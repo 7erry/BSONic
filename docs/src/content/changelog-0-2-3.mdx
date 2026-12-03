@@ -10,7 +10,7 @@ Released: October 2026
 
 v0.2.3 delivers major throughput breakthroughs across every database workload, driven by optimized lock-free concurrency, gated `io-uring` socket send batching in worker loops, test-and-test-and-set spinlock backoff, and direct zero-copy execution pipelines.
 
-Against a 12-node Redis Cluster, a single Redis2Mongo node reaches **122.68M Hot Key ops/sec** (76.2×), **120.49M INCR ops/sec** (18.4×), **152.20M Pub/Sub msg/sec** (18.8×), **40.21M GET ops/sec** (3.46×), and **28.32M SET ops/sec** (4.34×).
+Against a 12-node Redis Cluster, a single BSONic node reaches **122.68M Hot Key ops/sec** (76.2×), **120.49M INCR ops/sec** (18.4×), **152.20M Pub/Sub msg/sec** (18.8×), **40.21M GET ops/sec** (3.46×), and **28.32M SET ops/sec** (4.34×).
 
 ---
 
@@ -37,7 +37,7 @@ Against a 12-node Redis Cluster, a single Redis2Mongo node reaches **122.68M Hot
 
 ## Performance Comparison (v0.2.3 vs Redis Cluster)
 
-Single Redis2Mongo node vs 12-node Redis Cluster on a 6-core Intel i5-11400H (12 hardware threads):
+Single BSONic node vs 12-node Redis Cluster on a 6-core Intel i5-11400H (12 hardware threads):
 
 | Benchmark | v0.2.3 | Redis Cluster (12 nodes) | Speedup vs Redis | Avg Latency |
 | :--- | :--- | :--- | :--- | :--- |

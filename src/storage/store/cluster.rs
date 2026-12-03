@@ -256,7 +256,7 @@ impl Store {
                .map_err(|_| crate::cluster::ApplyError::InvalidValue)?;
             let expires_ms = record.expire_at_ms.unwrap_or(0);
             let store_value = StoreValue {
-               value: crate::storage::value::Redis2Mongo::String(crate::storage::value::SmallStr::new(
+               value: crate::storage::value::BSONic::String(crate::storage::value::SmallStr::new(
                   value,
                )),
                expires_ms,

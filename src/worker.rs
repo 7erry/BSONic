@@ -41,7 +41,7 @@ pub fn run_worker(
    #[cfg(feature = "io-uring")]
    if let Some(ring) = crate::handler::uring::SendRing::from_env() {
       if worker_index == 0 {
-         eprintln!("redis2mongo: io_uring sends enabled on worker 0");
+         eprintln!("bsonic: io_uring sends enabled on worker 0");
       }
       return worker_loop::<true>(store, pubsub, port, bind, auth, worker_index, Some(ring));
    }
@@ -91,7 +91,7 @@ fn worker_loop<const BATCH_SEND: bool>(
    let mut fanout_gen: u32 = 0;
    let mut completions: Vec<crate::pubsub::Completion> = Vec::new();
    let mut expired: Vec<(usize, u64)> = Vec::new();
-   let busy_window = std::env::var("REDIS2MONGO_BUSY_POLL_US")
+   let busy_window = std::env::var("BSONIC_BUSY_POLL_US")
       .ok()
       .and_then(|v| v.parse::<u64>().ok())
       .filter(|&us| us > 0)
@@ -713,14 +713,14 @@ fn make_tcp_listener(addr: SocketAddr, _worker_index: usize) -> TcpListener {
 /// backed up into user-space buffers instead.
 const DEFAULT_SOCKET_BUFFER_BYTES: usize = 8 * 1024 * 1024;
 
-/// `REDIS2MONGO_SOCKET_BUFFER_BYTES` overrides the default; `0` leaves sizing to
+/// `BSONIC_SOCKET_BUFFER_BYTES` overrides the default; `0` leaves sizing to
 /// the kernel's autotuning, which bounds kernel memory per socket and suits
 /// many mostly-idle connections. A fixed size turns autotuning off, and the
 /// kernel doubles the value.
 fn socket_buffer_bytes() -> Option<usize> {
    static BYTES: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
    let bytes = *BYTES.get_or_init(|| {
-      std::env::var("REDIS2MONGO_SOCKET_BUFFER_BYTES")
+      std::env::var("BSONIC_SOCKET_BUFFER_BYTES")
          .ok()
          .and_then(|v| v.parse().ok())
          .unwrap_or(DEFAULT_SOCKET_BUFFER_BYTES)

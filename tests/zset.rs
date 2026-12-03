@@ -1,8 +1,8 @@
 mod common;
 use common::*;
-use redis2mongo::storage::zset::{ZAddOptions, ZAggregate};
+use bsonic::storage::zset::{ZAddOptions, ZAggregate};
 
-fn zadd_simple(s: &redis2mongo::storage::store::Store, key: &str, members: &[(f64, &str)]) {
+fn zadd_simple(s: &bsonic::storage::store::Store, key: &str, members: &[(f64, &str)]) {
    s.zadd(key, members, ZAddOptions::default()).unwrap();
 }
 

@@ -1,5 +1,5 @@
 use super::Store;
-use redis2mongo_dbcache::DbCacheStorage;
+use bsonic_dbcache::DbCacheStorage;
 
 impl DbCacheStorage for Store {
    fn get(&self, key: &str) -> Option<String> {

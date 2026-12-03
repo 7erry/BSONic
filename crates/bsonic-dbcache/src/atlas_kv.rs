@@ -22,7 +22,7 @@ pub fn install_cli_upstream(uri: &str) {
 }
 
 fn upstream_uri() -> Option<String> {
-   match env::var("REDIS2MONGO_DB_UPSTREAM") {
+   match env::var("BSONIC_DB_UPSTREAM") {
       Ok(uri) if !uri.is_empty() => Some(uri),
       _ => CLI_UPSTREAM.get().cloned(),
    }
@@ -34,12 +34,12 @@ pub fn enabled() -> bool {
 }
 
 pub fn collection_name(kind: &str) -> String {
-   let prefix = env::var("REDIS2MONGO_ATLAS_COLLECTION_PREFIX").unwrap_or_default();
+   let prefix = env::var("BSONIC_ATLAS_COLLECTION_PREFIX").unwrap_or_default();
    format!("{prefix}{kind}")
 }
 
 fn database_name() -> String {
-   env::var("REDIS2MONGO_ATLAS_DB").unwrap_or_else(|_| "redis2mongo".to_string())
+   env::var("BSONIC_ATLAS_DB").unwrap_or_else(|_| "bsonic".to_string())
 }
 
 fn client() -> Result<Client, String> {

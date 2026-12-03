@@ -1,6 +1,6 @@
-use redis2mongo::commands;
-use redis2mongo::storage::store::Store;
-use redis2mongo::storage::value::{SmallStr, StoreValue};
+use bsonic::commands;
+use bsonic::storage::store::Store;
+use bsonic::storage::value::{SmallStr, StoreValue};
 use std::sync::Arc;
 
 fn run(store: &Arc<Store>, parts: &[&str]) -> Vec<u8> {

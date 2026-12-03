@@ -107,8 +107,7 @@ export function Navbar({ docs, searchRecords }: { docs: DocMeta[]; searchRecords
 
                {/* Logo */}
                <Link href="/" className="flex items-center gap-2.5 font-semibold text-fg">
-                  <Image src="/logo.png" alt="Redis2Mongo" width={34} height={34} className="object-contain" />
-                  <span>Fyro<span className="text-primary">DB</span></span>
+                  <Image src="/logo.png" alt="BSONic" width={112} height={62} className="h-10 w-auto object-contain" />
                </Link>
 
                {/* Desktop nav links */}
@@ -162,7 +161,7 @@ export function Navbar({ docs, searchRecords }: { docs: DocMeta[]; searchRecords
                      target="_blank"
                      rel="noopener"
                      className="flex h-9 items-center gap-1.5 rounded-lg px-2 text-muted transition-colors hover:bg-card hover:text-fg"
-                     aria-label="Redis2Mongo on GitHub"
+                     aria-label="BSONic on GitHub"
                   >
                      <FaGithub size={17} />
                      <span className="hidden text-xs sm:inline">

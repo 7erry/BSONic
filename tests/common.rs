@@ -1,5 +1,5 @@
 #![allow(dead_code)]
-use redis2mongo::storage::{store::Store, value::StoreValue};
+use bsonic::storage::{store::Store, value::StoreValue};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 

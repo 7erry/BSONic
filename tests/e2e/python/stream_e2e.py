@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """End-to-end checks for streams and consumer groups against a running server.
 
-    REDIS2MONGO_PORT=8000 python3 tests/e2e/python/stream_e2e.py
+    BSONIC_PORT=8000 python3 tests/e2e/python/stream_e2e.py
 """
 import os
 import socket
 import threading
 import time
 
-PORT = int(os.environ.get("REDIS2MONGO_PORT", "8000"))
+PORT = int(os.environ.get("BSONIC_PORT", "8000"))
 
 
 from client import Client, check

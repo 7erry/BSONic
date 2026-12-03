@@ -3,7 +3,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 
 // Normal Go TCP suite, November 16, 2026. Three-run medians in millions of operations per second.
 const results = [
-   { engine: "Redis2Mongo", get: 24.39, set: 20.09 },
+   { engine: "BSONic", get: 24.39, set: 20.09 },
    { engine: "Dragonfly", get: 0.99, set: 0.83 },
    { engine: "Redis", get: 2.65, set: 1.54 },
 ];

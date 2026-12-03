@@ -14,7 +14,7 @@ Original benchmark page · original README. The archived page's six-node cluster
 
 ## KV Throughput
 
-| Metric           | Redis2Mongo      | Redis Cluster (6 nodes)    | DragonflyDB | DiceDB (1 node) |
+| Metric           | BSONic      | Redis Cluster (6 nodes)    | DragonflyDB | DiceDB (1 node) |
 | ---------------- | ----------- | -------------------------- | ----------- | --------------- |
 | Pipeline-64 SET  | **15.41M**  | 5.75M                      | 4.09M       | 766K            |
 | Pipelined SET    | **39.62M**  | 7.56M                      | 4.16M       | 1.62M           |
@@ -28,7 +28,7 @@ Original benchmark page · original README. The archived page's six-node cluster
 
 ## Mixed Workload Throughput
 
-| Metric                | Redis2Mongo      | Redis Cluster (6 nodes)    | DragonflyDB | Speedup |
+| Metric                | BSONic      | Redis Cluster (6 nodes)    | DragonflyDB | Speedup |
 | --------------------- | ----------- | -------------------------- | ----------- | ------- |
 | Mixed SET/GET (50/50) | **45.87M**  | 7.24M                      | 5.15M       | 6.3×    |
 | INCR (counters)       | **108.56M** | 6.32M                      | 6.84M       | 17.2×   |
@@ -68,7 +68,7 @@ Original benchmark page · original README. The archived page's six-node cluster
 
 ## Pub/Sub Throughput
 
-| Metric           | Redis2Mongo      | Redis Cluster (6 nodes)    | DragonflyDB | DiceDB (1 node) |
+| Metric           | BSONic      | Redis Cluster (6 nodes)    | DragonflyDB | DiceDB (1 node) |
 | ---------------- | ----------- | -------------------------- | ----------- | --------------- |
 | Publish ops/sec  | **2.29M**   | 147.1K                     | 315.5K      | 167.8K          |
 | Delivery msg/sec | **113.98M** | 7.35M                      | 15.43M      | 8.39M           |
@@ -96,7 +96,7 @@ Original benchmark page · original README. The archived page's six-node cluster
 
 Previously reported resource readings; original build/workload accounting is incomplete. These do not describe a fixed RAM ceiling or the current ten-million-key suite.
 
-| Metric           | Redis2Mongo (1 node, PID 2258)  | Redis Cluster (6 nodes, 7 containers) | DragonflyDB (1 node) |
+| Metric           | BSONic (1 node, PID 2258)  | Redis Cluster (6 nodes, 7 containers) | DragonflyDB (1 node) |
 | ---------------- | -------------------------- | ------------------------------------- | -------------------- |
 | Peak RSS         | **294.19 MB**              | 767.63 MB                             | 235.80 MB            |
 | Avg RSS          | 168.81 MB                  | 347.46 MB                             | **171.86 MB**        |

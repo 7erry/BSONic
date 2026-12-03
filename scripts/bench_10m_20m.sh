@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Redis2Mongo 10M & 20M+ QPS High-Performance Benchmark Runner
+# BSONic 10M & 20M+ QPS High-Performance Benchmark Runner
 # ==============================================================================
 set -euo pipefail
 
@@ -8,7 +8,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${1:-all}"
 
 echo "=========================================================================="
-echo "          🚀 REDIS2MONGO EXTREME THROUGHPUT BENCHMARK (10M / 20M+ QPS)        "
+echo "          🚀 BSONIC EXTREME THROUGHPUT BENCHMARK (10M / 20M+ QPS)        "
 echo "=========================================================================="
 
 case "$TARGET" in

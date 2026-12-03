@@ -1,4 +1,4 @@
-# Redis2Mongo documentation
+# BSONic documentation
 
 This Next.js app renders the MDX pages in `src/content/`. From this directory:
 

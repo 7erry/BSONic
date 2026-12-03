@@ -1,12 +1,12 @@
 ---
 title: Production Tips
-description: Best practices and configuration for running Redis2Mongo in production.
+description: Best practices and configuration for running BSONic in production.
 order: 13
 ---
 
 ## Pre-warming the Hash Table
 
-Redis2Mongo starts with minimal shard tables (8 slots per shard) to keep idle memory at ~5 MB. When you first load 1M+ keys, the tables grow dynamically through several doublings (8→16→32→...→32768). Each growth pauses that shard briefly.
+BSONic starts with minimal shard tables (8 slots per shard) to keep idle memory at ~5 MB. When you first load 1M+ keys, the tables grow dynamically through several doublings (8→16→32→...→32768). Each growth pauses that shard briefly.
 
 To avoid growth pauses during peak traffic, pre-warm the server after startup:
 
@@ -30,55 +30,55 @@ More workers can increase shared-counter traffic, cache/memory pressure and allo
 ### High-Throughput (dedicated server, 8+ cores)
 
 ```bash
-REDIS2MONGO_WORKERS=0          # auto-detect CPU cores
-REDIS2MONGO_SHARDS=0           # auto (workers × 4)
-REDIS2MONGO_MAX_KEYS=10000000  # 10M keys
-REDIS2MONGO_MAX_CLIENTS=50000
+BSONIC_WORKERS=0          # auto-detect CPU cores
+BSONIC_SHARDS=0           # auto (workers × 4)
+BSONIC_MAX_KEYS=10000000  # 10M keys
+BSONIC_MAX_CLIENTS=50000
 ```
 
 ### Memory-Constrained (Docker, 512MB limit)
 
 ```bash
-REDIS2MONGO_WORKERS=2
-REDIS2MONGO_SHARDS=8
-REDIS2MONGO_MAX_KEYS=1000000
-REDIS2MONGO_MAX_CLIENTS=5000
+BSONIC_WORKERS=2
+BSONIC_SHARDS=8
+BSONIC_MAX_KEYS=1000000
+BSONIC_MAX_CLIENTS=5000
 ```
 
 ### Low-Latency (small dataset, fast responses)
 
 ```bash
-REDIS2MONGO_WORKERS=4
-REDIS2MONGO_SHARDS=16
-REDIS2MONGO_MAX_KEYS=100000
+BSONIC_WORKERS=4
+BSONIC_SHARDS=16
+BSONIC_MAX_KEYS=100000
 ```
 
 ## Docker Best Practices
 
 ```yaml
 services:
-  redis2mongo:
-    image: 7erry/redis2mongo:latest
+  bsonic:
+    image: 7erry/bsonic:latest
     ports:
       - "8000:8000"
     environment:
-      - REDIS2MONGO_WORKERS=0
-      - REDIS2MONGO_MAX_KEYS=5000000
-      - REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb
-      - REDIS2MONGO_MALLOC_PURGE_DELAY_MS=0
+      - BSONIC_WORKERS=0
+      - BSONIC_MAX_KEYS=5000000
+      - BSONIC_RDB_PATH=/data/bsonic.rdb
+      - BSONIC_MALLOC_PURGE_DELAY_MS=0
     volumes:
-      - redis2mongo-data:/data
+      - bsonic-data:/data
     deploy:
       resources:
         limits:
           memory: 2G
 ```
 
-Redis2Mongo sets its allocator options at startup, which overrides `MIMALLOC_PURGE_DELAY`. Use `REDIS2MONGO_MALLOC_PURGE_DELAY_MS=0` instead to return freed memory to the OS immediately; this keeps container RSS close to live data at the cost of more page faults when memory is reused. The default is 3,000 ms. Independently, a worker that has been idle for one second returns its freed allocator memory.
+BSONic sets its allocator options at startup, which overrides `MIMALLOC_PURGE_DELAY`. Use `BSONIC_MALLOC_PURGE_DELAY_MS=0` instead to return freed memory to the OS immediately; this keeps container RSS close to live data at the cost of more page faults when memory is reused. The default is 3,000 ms. Independently, a worker that has been idle for one second returns its freed allocator memory.
 
 ## Memory Behavior
 
-Redis2Mongo uses mimalloc which eagerly decommits unused pages. After bulk deletes or FLUSHALL:
+BSONic uses mimalloc which eagerly decommits unused pages. After bulk deletes or FLUSHALL:
 
 - RSS drops within 10 seconds (periodic `mi_collect`)
 - FLUSHALL triggers immediate collection + purge
@@ -99,7 +99,7 @@ the ratio is worth watching.
 
 Redis Cluster behaves the same way in this test — 120 MB resident before and
 after a flush — so this is allocator behaviour rather than something specific to
-Redis2Mongo.
+BSONic.
 
 ## Sorted Set Performance
 
@@ -122,14 +122,14 @@ For thousands of idle connections, memory per connection is minimal. Under load,
 
 ## Persistence
 
-- RDB saves every 300 seconds by default (`REDIS2MONGO_RDB_INTERVAL`)
+- RDB saves every 300 seconds by default (`BSONIC_RDB_INTERVAL`)
 - Saves are atomic: temp file → fsync → rename
 - BGSAVE runs in a background thread (no fork, no copy-on-write spike)
 - On SIGTERM/Ctrl+C, a final save is performed before shutdown
 
 For write-heavy workloads, increase the interval:
 ```bash
-REDIS2MONGO_RDB_INTERVAL=600  # save every 10 minutes
+BSONIC_RDB_INTERVAL=600  # save every 10 minutes
 ```
 
 ## Monitoring
@@ -151,4 +151,4 @@ Key metrics:
 
 ## DB Cache Proxy in Production
 
-Set `REDIS2MONGO_PROXY_UPSTREAM_URL` to a `mongodb://` or `mongodb+srv://` Atlas URI and publish `REDIS2MONGO_PROXY_PORT` (default `27017`). Clients authenticate with SCRAM-SHA-256 when the URI contains a user and password. Cached finds stay until a write to that namespace.
+Set `BSONIC_PROXY_UPSTREAM_URL` to a `mongodb://` or `mongodb+srv://` Atlas URI and publish `BSONIC_PROXY_PORT` (default `27017`). Clients authenticate with SCRAM-SHA-256 when the URI contains a user and password. Cached finds stay until a write to that namespace.

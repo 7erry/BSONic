@@ -1,6 +1,6 @@
 # Changeset & Release Notes Directory
 
-This directory stores versioned release changelogs for Redis2Mongo.
+This directory stores versioned release changelogs for BSONic.
 
 ## How Releases Work
 
@@ -22,7 +22,7 @@ To prepare release notes for version `X.Y.Z`:
 1. Create a file named `.changeset/X.Y.Z-changeset.md` (e.g. `.changeset/0.4.1-changeset.md`).
 2. Write the changelog specifically for version `X.Y.Z` in Markdown format:
    ```markdown
-   # Redis2Mongo X.Y.Z
+   # BSONic X.Y.Z
 
    ### Added
    - Description of new features...

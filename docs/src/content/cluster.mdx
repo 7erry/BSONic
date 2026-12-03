@@ -1,10 +1,10 @@
 ---
 title: Cluster
-description: Set up and operate a Redis2Mongo cluster — slots, nodes.conf, redirects, migration, and client examples.
+description: Set up and operate a BSONic cluster — slots, nodes.conf, redirects, migration, and client examples.
 order: 4.5
 ---
 
-Redis2Mongo implements Redis Cluster: 16384 hash slots, `MOVED`/`ASK` redirects,
+BSONic implements Redis Cluster: 16384 hash slots, `MOVED`/`ASK` redirects,
 `CROSSSLOT` detection, hash tags, and a gossip bus for heartbeats and failure
 detection. Any cluster-aware Redis client works unchanged.
 
@@ -32,18 +32,18 @@ services:
       - cluster-config:/config
 
   node-1:
-    image: 7erry/redis2mongo:latest
+    image: 7erry/bsonic:latest
     depends_on:
       cluster-config:
         condition: service_completed_successfully
     environment:
-      REDIS2MONGO_CLUSTER_ENABLED: "true"
-      REDIS2MONGO_BIND: "0.0.0.0"
-      REDIS2MONGO_PORT: "8000"
-      REDIS2MONGO_CLUSTER_PORT: "18000"
-      REDIS2MONGO_NODE_ID: "node-1"
-      REDIS2MONGO_CLUSTER_CONFIG_FILE: "/config/nodes-1.conf"
-      REDIS2MONGO_RDB_PATH: "/data/redis2mongo.rdb"
+      BSONIC_CLUSTER_ENABLED: "true"
+      BSONIC_BIND: "0.0.0.0"
+      BSONIC_PORT: "8000"
+      BSONIC_CLUSTER_PORT: "18000"
+      BSONIC_NODE_ID: "node-1"
+      BSONIC_CLUSTER_CONFIG_FILE: "/config/nodes-1.conf"
+      BSONIC_RDB_PATH: "/data/bsonic.rdb"
     ports:
       - "8000:8000"
     volumes:
@@ -52,18 +52,18 @@ services:
     restart: unless-stopped
 
   node-2:
-    image: 7erry/redis2mongo:latest
+    image: 7erry/bsonic:latest
     depends_on:
       cluster-config:
         condition: service_completed_successfully
     environment:
-      REDIS2MONGO_CLUSTER_ENABLED: "true"
-      REDIS2MONGO_BIND: "0.0.0.0"
-      REDIS2MONGO_PORT: "8000"
-      REDIS2MONGO_CLUSTER_PORT: "18000"
-      REDIS2MONGO_NODE_ID: "node-2"
-      REDIS2MONGO_CLUSTER_CONFIG_FILE: "/config/nodes-2.conf"
-      REDIS2MONGO_RDB_PATH: "/data/redis2mongo.rdb"
+      BSONIC_CLUSTER_ENABLED: "true"
+      BSONIC_BIND: "0.0.0.0"
+      BSONIC_PORT: "8000"
+      BSONIC_CLUSTER_PORT: "18000"
+      BSONIC_NODE_ID: "node-2"
+      BSONIC_CLUSTER_CONFIG_FILE: "/config/nodes-2.conf"
+      BSONIC_RDB_PATH: "/data/bsonic.rdb"
     ports:
       - "8001:8000"
     volumes:
@@ -72,18 +72,18 @@ services:
     restart: unless-stopped
 
   node-3:
-    image: 7erry/redis2mongo:latest
+    image: 7erry/bsonic:latest
     depends_on:
       cluster-config:
         condition: service_completed_successfully
     environment:
-      REDIS2MONGO_CLUSTER_ENABLED: "true"
-      REDIS2MONGO_BIND: "0.0.0.0"
-      REDIS2MONGO_PORT: "8000"
-      REDIS2MONGO_CLUSTER_PORT: "18000"
-      REDIS2MONGO_NODE_ID: "node-3"
-      REDIS2MONGO_CLUSTER_CONFIG_FILE: "/config/nodes-3.conf"
-      REDIS2MONGO_RDB_PATH: "/data/redis2mongo.rdb"
+      BSONIC_CLUSTER_ENABLED: "true"
+      BSONIC_BIND: "0.0.0.0"
+      BSONIC_PORT: "8000"
+      BSONIC_CLUSTER_PORT: "18000"
+      BSONIC_NODE_ID: "node-3"
+      BSONIC_CLUSTER_CONFIG_FILE: "/config/nodes-3.conf"
+      BSONIC_RDB_PATH: "/data/bsonic.rdb"
     ports:
       - "8002:8000"
     volumes:
@@ -130,7 +130,7 @@ Each node uses one worker per CPU by default. Cap it when several nodes share a
 machine, so they do not oversubscribe it:
 
 ```yaml
-      REDIS2MONGO_WORKERS: "4"     # per node
+      BSONIC_WORKERS: "4"     # per node
 ```
 
 ## Without Docker
@@ -146,14 +146,14 @@ EOF
 for i in 1 2 3; do cp nodes.conf nodes-$i.conf; done
 
 for i in 1 2 3; do
-  REDIS2MONGO_CLUSTER_ENABLED=true \
-  REDIS2MONGO_BIND=127.0.0.1 \
-  REDIS2MONGO_PORT=$((7999 + i)) \
-  REDIS2MONGO_CLUSTER_PORT=$((17999 + i)) \
-  REDIS2MONGO_NODE_ID=node-$i \
-  REDIS2MONGO_CLUSTER_CONFIG_FILE=nodes-$i.conf \
-  REDIS2MONGO_RDB_PATH=node-$i.rdb \
-  redis2mongo &
+  BSONIC_CLUSTER_ENABLED=true \
+  BSONIC_BIND=127.0.0.1 \
+  BSONIC_PORT=$((7999 + i)) \
+  BSONIC_CLUSTER_PORT=$((17999 + i)) \
+  BSONIC_NODE_ID=node-$i \
+  BSONIC_CLUSTER_CONFIG_FILE=nodes-$i.conf \
+  BSONIC_RDB_PATH=node-$i.rdb \
+  bsonic &
 done
 ```
 
@@ -161,18 +161,18 @@ done
 
 | Variable                        | Default              | Description                                            |
 | ------------------------------- | -------------------- | ------------------------------------------------------ |
-| `REDIS2MONGO_CLUSTER_ENABLED`        | `false`              | `true`/`1`/`yes` turns on cluster mode                 |
-| `REDIS2MONGO_NODE_ID`                | auto                 | Stable node identity; must match `nodes.conf`          |
-| `REDIS2MONGO_CLUSTER_PORT`           | `18000`              | Cluster bus port (clients never use it)                |
-| `REDIS2MONGO_ADVERTISE_ADDR`         | `REDIS2MONGO_BIND`        | Address used when there is no `nodes.conf`             |
-| `REDIS2MONGO_CLUSTER_CONFIG_FILE`    | `redis2mongo-nodes.conf`  | Topology file, Redis `nodes.conf` format               |
-| `REDIS2MONGO_CLUSTER_HEARTBEAT_MS`   | `2000`               | Ping interval on the bus                               |
-| `REDIS2MONGO_CLUSTER_SUSPECT_MS`     | `6000`               | Continuous peer outage before a failure vote, including at startup. Must exceed the heartbeat interval. |
-| `REDIS2MONGO_CLUSTER_FAILURE_QUORUM` | `2`                  | Reports needed to confirm a failure                    |
-| `REDIS2MONGO_CLUSTER_QUEUE_CAPACITY` | `1024`              | Bounded outbound frames per peer                       |
-| `REDIS2MONGO_CLUSTER_MAX_INBOUND`    | `1024`              | Max inbound bus connections                            |
-| `REDIS2MONGO_CLUSTER_AUTH`           | (none)               | Shared secret for the bus handshake                    |
-| `REDIS2MONGO_REPLICATION_LOG_CAPACITY` | `100000`           | Mutation log entries retained for replicas             |
+| `BSONIC_CLUSTER_ENABLED`        | `false`              | `true`/`1`/`yes` turns on cluster mode                 |
+| `BSONIC_NODE_ID`                | auto                 | Stable node identity; must match `nodes.conf`          |
+| `BSONIC_CLUSTER_PORT`           | `18000`              | Cluster bus port (clients never use it)                |
+| `BSONIC_ADVERTISE_ADDR`         | `BSONIC_BIND`        | Address used when there is no `nodes.conf`             |
+| `BSONIC_CLUSTER_CONFIG_FILE`    | `bsonic-nodes.conf`  | Topology file, Redis `nodes.conf` format               |
+| `BSONIC_CLUSTER_HEARTBEAT_MS`   | `2000`               | Ping interval on the bus                               |
+| `BSONIC_CLUSTER_SUSPECT_MS`     | `6000`               | Continuous peer outage before a failure vote, including at startup. Must exceed the heartbeat interval. |
+| `BSONIC_CLUSTER_FAILURE_QUORUM` | `2`                  | Reports needed to confirm a failure                    |
+| `BSONIC_CLUSTER_QUEUE_CAPACITY` | `1024`              | Bounded outbound frames per peer                       |
+| `BSONIC_CLUSTER_MAX_INBOUND`    | `1024`              | Max inbound bus connections                            |
+| `BSONIC_CLUSTER_AUTH`           | (none)               | Shared secret for the bus handshake                    |
+| `BSONIC_REPLICATION_LOG_CAPACITY` | `100000`           | Mutation log entries retained for replicas             |
 
 ## nodes.conf
 
@@ -350,7 +350,7 @@ Redis is single-threaded per master, so its master count *is* its core count —
 
 ## Single Node or Cluster?
 
-A single Redis2Mongo node already uses every core, so clustering is about capacity and
+A single BSONic node already uses every core, so clustering is about capacity and
 fault isolation rather than throughput on one box. Measured at matched thread
 count on a 6-core/12-thread machine, three nodes with four workers each land
 within a few percent of one node with twelve workers on most workloads, and ahead

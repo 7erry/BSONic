@@ -76,7 +76,7 @@ pub fn write_attribute_header(out: &mut Vec<u8>, len: usize) {
 pub fn write_hello_resp3(out: &mut Vec<u8>) {
    write_map_header(out, 7);
    super::resp::write_bulk(out, "server");
-   super::resp::write_bulk(out, "redis2mongo");
+   super::resp::write_bulk(out, "bsonic");
    super::resp::write_bulk(out, "version");
    super::resp::write_bulk(out, "8.2.0");
    super::resp::write_bulk(out, "proto");

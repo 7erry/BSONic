@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Median throughput per benchmark across run-<side>-<mode>-<i>.json files.
 
-    scripts/bench_median.py /tmp/redis2mongo-ab [--base-label 5fc1252]
+    scripts/bench_median.py /tmp/bsonic-ab [--base-label 5fc1252]
 """
 import argparse
 import glob

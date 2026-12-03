@@ -1,6 +1,6 @@
 mod common;
 use common::*;
-use redis2mongo::storage::bitmap::BitOp;
+use bsonic::storage::bitmap::BitOp;
 
 #[test]
 fn setbit_creates_key() {

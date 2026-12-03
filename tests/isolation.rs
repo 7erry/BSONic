@@ -1,11 +1,11 @@
-use redis2mongo::storage::{rdb, store::Store};
+use bsonic::storage::{rdb, store::Store};
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 #[test]
 fn zero_interval_disables_background_snapshots() {
    let path = std::env::temp_dir().join(format!(
-      "redis2mongo-autosave-disabled-{}.rdb",
+      "bsonic-autosave-disabled-{}.rdb",
       std::process::id()
    ));
    let output = path.clone();
@@ -36,7 +36,7 @@ fn snapshot_starts_after_an_atomic_transfer_finishes() {
       writer_store.set_string("b", "1001", 0);
    });
    ready.recv_timeout(Duration::from_secs(5)).unwrap();
-   let path = std::env::temp_dir().join(format!("redis2mongo-isolation-{}.rdb", std::process::id()));
+   let path = std::env::temp_dir().join(format!("bsonic-isolation-{}.rdb", std::process::id()));
    let snapshot_path = path.clone();
    let (started, waiting) = mpsc::channel();
    let (saved, complete) = mpsc::channel();

@@ -47,19 +47,19 @@ jobs:
         with:
           context: .
           load: true
-          tags: redis2mongo-test:latest
+          tags: bsonic-test:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Run Containerized Redis2Mongo
-        run: docker run -d -p 8000:8000 --name redis2mongo-container redis2mongo-test:latest
+      - name: Run Containerized BSONic
+        run: docker run -d -p 8000:8000 --name bsonic-container bsonic-test:latest
 
       - name: Run E2E Stress Test
         run: python3 scripts/e2e_stress_test.py
 
       - name: Stop Container
         if: always()
-        run: docker stop redis2mongo-container || true
+        run: docker stop bsonic-container || true
 
       - name: Auto-remove Trigger Label
         if: always() && github.event_name == 'pull_request' && github.event.label.name

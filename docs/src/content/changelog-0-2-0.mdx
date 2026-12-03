@@ -10,7 +10,7 @@ Released: August 2026
 
 v0.2.0 is a major milestone release that introduces production-grade **Redis Cluster compatibility**, **high-availability replication with automated failover**, **online slot migration**, and **deep storage and concurrency performance optimizations**.
 
-A single Redis2Mongo node outperforms a 12-master Redis Cluster while consuming roughly half the memory. In cluster mode, Redis2Mongo provides drop-in compatibility with standard cluster-aware Redis clients (such as `redis-py`, `ioredis`, `go-redis`, `jedis`, and `redis-cli -c`).
+A single BSONic node outperforms a 12-master Redis Cluster while consuming roughly half the memory. In cluster mode, BSONic provides drop-in compatibility with standard cluster-aware Redis clients (such as `redis-py`, `ioredis`, `go-redis`, `jedis`, and `redis-cli -c`).
 
 ---
 
@@ -23,7 +23,7 @@ A single Redis2Mongo node outperforms a 12-master Redis Cluster while consuming 
 - **Tagged-Pointer Hash Probing**: Embedded 7-bit hash tags in `CustomMap` slot metadata skip non-matching entries during linear probing without dereferencing entry cache lines.
 - **Contention Spin Backoff**: Exponential backoff and thread yields under spinlock contention eliminate cache-line bouncing and negative scaling on hot keys.
 - **Allocation-Free Pops & Lazy Buffers**: `LPOP` and `RPOP` serialize directly into connection output buffers; accepted idle connections defer buffer allocation until active.
-- **Unified Key-Capacity Admission**: Default `REDIS2MONGO_MAX_KEYS` set to `0` (unlimited, matching Redis `maxmemory 0`).
+- **Unified Key-Capacity Admission**: Default `BSONIC_MAX_KEYS` set to `0` (unlimited, matching Redis `maxmemory 0`).
 
 ---
 
@@ -59,7 +59,7 @@ A single Redis2Mongo node outperforms a 12-master Redis Cluster while consuming 
 
 ## Cluster Commands
 
-Redis2Mongo v0.2.0 implements the full suite of Redis Cluster commands:
+BSONic v0.2.0 implements the full suite of Redis Cluster commands:
 
 | Command | Description |
 | ------- | ----------- |
@@ -106,7 +106,7 @@ Redis2Mongo v0.2.0 implements the full suite of Redis Cluster commands:
 
 ### Unified Key-Capacity Admission
 - Centralized key limit accounting across all hash map shards (`src/storage/capacity.rs`).
-- `REDIS2MONGO_MAX_KEYS` defaults to `0` (unlimited live keys, matching Redis's default `maxmemory 0`).
+- `BSONIC_MAX_KEYS` defaults to `0` (unlimited live keys, matching Redis's default `maxmemory 0`).
 
 ---
 
@@ -114,9 +114,9 @@ Redis2Mongo v0.2.0 implements the full suite of Redis Cluster commands:
 
 Benchmarked on a 6-core Intel i5-11400H (12 hardware threads), loopback TCP, 100 clients, 1M operations per run:
 
-### Whole-Machine: Redis2Mongo (1 node) vs. Redis Cluster (12 masters)
+### Whole-Machine: BSONic (1 node) vs. Redis Cluster (12 masters)
 
-| Benchmark | Redis2Mongo (1 node) | Redis Cluster (12 masters) | Speedup |
+| Benchmark | BSONic (1 node) | Redis Cluster (12 masters) | Speedup |
 | --------- | --------------------------- | -------------------------- | ------- |
 | Pipeline-64 SET | **9.00M ops/sec** | 5.26M ops/sec | **1.7×** |
 | Pipeline-100 SET | **22.12M ops/sec** | 7.39M ops/sec | **3.0×** |
@@ -128,7 +128,7 @@ Benchmarked on a 6-core Intel i5-11400H (12 hardware threads), loopback TCP, 100
 
 ### Memory Footprint
 
-| State | Redis2Mongo (1 node) | Redis Cluster (12 masters) |
+| State | BSONic (1 node) | Redis Cluster (12 masters) |
 | ----- | --------------- | -------------------------- |
 | Idle RSS | **5 MB** | ~120 MB (total) |
 | Loaded RSS (1M keys) | **57 MB** | 120 MB (total) |
@@ -138,7 +138,7 @@ Benchmarked on a 6-core Intel i5-11400H (12 hardware threads), loopback TCP, 100
 
 ## Upgrade Notes
 
-- **Default Key Capacity**: `REDIS2MONGO_MAX_KEYS` now defaults to `0` (unlimited keys). Set it explicitly if a fixed key ceiling is required.
-- **Cluster Mode**: Disabled by default. Enable cluster mode by setting `REDIS2MONGO_CLUSTER_ENABLED=true` or providing `--cluster-enabled yes`.
+- **Default Key Capacity**: `BSONIC_MAX_KEYS` now defaults to `0` (unlimited keys). Set it explicitly if a fixed key ceiling is required.
+- **Cluster Mode**: Disabled by default. Enable cluster mode by setting `BSONIC_CLUSTER_ENABLED=true` or providing `--cluster-enabled yes`.
 - **Backward Compatibility**: Fully compatible with existing RDB snapshot files from v0.1.1 and v0.1.2.
 - **Client Compatibility**: Works with standard Redis standalone clients and cluster clients (`redis-py`, `ioredis`, `go-redis`, `jedis`, `redis-rs`, `redis-cli -c`).

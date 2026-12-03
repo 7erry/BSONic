@@ -21,7 +21,7 @@ order: 89
 
 ## High-Performance I/O & Networking
 
-- **Opt-in `io_uring`**: Added runtime-configurable `io_uring` batched socket sending via Docker Compose (`REDIS2MONGO_IO_URING=1`) with zero-overhead fallback to `send(2)`.
+- **Opt-in `io_uring`**: Added runtime-configurable `io_uring` batched socket sending via Docker Compose (`BSONIC_IO_URING=1`) with zero-overhead fallback to `send(2)`.
 - **Fast-Path Ingress**: Streamlined edge-triggered connection socket reads and pre-allocated command buffers.
 
 ## Data Structures & Memory

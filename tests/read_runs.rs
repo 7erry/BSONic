@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use redis2mongo::handler::Conn;
-use redis2mongo::handler::net::Stream;
-use redis2mongo::pubsub::{PubSub, WorkerNotifier};
-use redis2mongo::storage::{
+use bsonic::handler::Conn;
+use bsonic::handler::net::Stream;
+use bsonic::pubsub::{PubSub, WorkerNotifier};
+use bsonic::storage::{
    store::Store,
    value::{SmallStr, StoreValue},
 };
@@ -792,7 +792,7 @@ fn binary_keys_round_trip_through_the_string_core() {
    assert_eq!(&out, b"$1\r\n1\r\n");
 
    // EXPIRE on the binary key
-   let exp = redis2mongo::storage::value::expiry_from_secs(60).unwrap();
+   let exp = bsonic::storage::value::expiry_from_secs(60).unwrap();
    assert!(store.expire_ms_bytes(binary_key, exp));
    // ttl accounting verified via the store unit tests; here we
    // assert the observable protocol behavior
@@ -836,7 +836,7 @@ fn repeated_get_pipeline_preserves_binary_keys() {
 #[test]
 fn repeated_set_on_existing_key_clears_ttl_and_preserves_reply_order() {
    let store = Arc::new(Store::with_config_workers(8, usize::MAX, 6));
-   store.set_string("hot", "old", redis2mongo::storage::value::now_ms() + 60_000);
+   store.set_string("hot", "old", bsonic::storage::value::now_ms() + 60_000);
    with_connection(store, |conn| {
       let mut wire = Vec::new();
       for i in 0..32 {

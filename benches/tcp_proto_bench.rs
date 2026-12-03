@@ -221,11 +221,11 @@ fn run_raw_kernel_tcp(workers: usize, clients: usize, ops_per_client: usize, bat
    );
 }
 
-// ── LAYER 2: Redis2Mongo TCP Ingestion (Arrival at Parser, Zero Parsing) ────
-fn run_redis2mongo_arrival(port: u16, clients: usize, ops_per_client: usize, batch_size: usize) {
-   redis2mongo::handler::conn::set_raw_arrival_only(true);
-   redis2mongo::handler::conn::set_null_store(false);
-   redis2mongo::handler::conn::reset_raw_arrival_bytes();
+// ── LAYER 2: BSONic TCP Ingestion (Arrival at Parser, Zero Parsing) ────
+fn run_bsonic_arrival(port: u16, clients: usize, ops_per_client: usize, batch_size: usize) {
+   bsonic::handler::conn::set_raw_arrival_only(true);
+   bsonic::handler::conn::set_null_store(false);
+   bsonic::handler::conn::reset_raw_arrival_bytes();
 
    let total_ops = clients * ops_per_client;
    let mut conns = Vec::with_capacity(clients);
@@ -256,26 +256,26 @@ fn run_redis2mongo_arrival(port: u16, clients: usize, ops_per_client: usize, bat
       }
    });
 
-   // Wait until all bytes have arrived into Redis2Mongo worker read buffers
+   // Wait until all bytes have arrived into BSONic worker read buffers
    let expected = total_sent_bytes.load(Ordering::Relaxed);
-   while redis2mongo::handler::conn::get_raw_arrival_bytes() < expected
+   while bsonic::handler::conn::get_raw_arrival_bytes() < expected
       && start.elapsed().as_secs() < 10
    {
       std::thread::yield_now();
    }
    let el = start.elapsed();
-   let rx = redis2mongo::handler::conn::get_raw_arrival_bytes();
+   let rx = bsonic::handler::conn::get_raw_arrival_bytes();
    let rate = total_ops as f64 / el.as_secs_f64() / 1e6;
    let gbs = (rx as f64 / (1024.0 * 1024.0 * 1024.0)) / el.as_secs_f64();
    let gbps = (rx as f64 * 8.0) / el.as_secs_f64() / 1e9;
 
-   println!("  Redis2Mongo Ingress to Parser Doorstep (Zero Parsing, Zero Store):");
+   println!("  BSONic Ingress to Parser Doorstep (Zero Parsing, Zero Store):");
    println!(
       "    Elapsed: {:?} | Throughput: {:.2}M requests/sec arrived at parser ({:.2} GB/s, {:.2} Gbps)\n",
       el, rate, gbs, gbps
    );
 
-   redis2mongo::handler::conn::set_raw_arrival_only(false);
+   bsonic::handler::conn::set_raw_arrival_only(false);
 }
 
 fn main() {
@@ -310,7 +310,7 @@ fn main() {
       }
    }
 
-   let workers = std::env::var("REDIS2MONGO_WORKERS")
+   let workers = std::env::var("BSONIC_WORKERS")
       .ok()
       .and_then(|v| v.parse::<usize>().ok())
       .filter(|&w| w > 0)
@@ -330,15 +330,15 @@ fn main() {
    println!("── BENCHMARK 1: Pure Raw Linux Kernel Loopback TCP (Zero Application) ───");
    run_raw_kernel_tcp(workers, clients, ops_per_client, pipe_size);
 
-   // Start Redis2Mongo server for layers 2 & 3
+   // Start BSONic server for layers 2 & 3
    let _server_guard;
    if port == 0 {
       let probe = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
       port = probe.local_addr().unwrap().port();
       drop(probe);
 
-      let store = Arc::new(redis2mongo::storage::store::Store::with_config(32, 2_000_000));
-      let pubsub = Arc::new(redis2mongo::pubsub::PubSub::new());
+      let store = Arc::new(bsonic::storage::store::Store::with_config(32, 2_000_000));
+      let pubsub = Arc::new(bsonic::pubsub::PubSub::new());
 
       for idx in 0..workers {
          let s = Arc::clone(&store);
@@ -346,7 +346,7 @@ fn main() {
          std::thread::Builder::new()
             .name(format!("worker-{}", idx))
             .spawn(move || {
-               redis2mongo::worker::run_worker(&s, &p, port, "127.0.0.1", None, idx);
+               bsonic::worker::run_worker(&s, &p, port, "127.0.0.1", None, idx);
             })
             .unwrap();
       }
@@ -354,14 +354,14 @@ fn main() {
       _server_guard = Some(store);
    }
 
-   // SECTION 2: Redis2Mongo Ingress (Arrive at Parser, Zero Parsing)
-   println!("── BENCHMARK 2: Redis2Mongo Ingress (Arrived at Parser Buffer, No Parsing) ───");
-   run_redis2mongo_arrival(port, clients, ops_per_client, pipe_size);
+   // SECTION 2: BSONic Ingress (Arrive at Parser, Zero Parsing)
+   println!("── BENCHMARK 2: BSONic Ingress (Arrived at Parser Buffer, No Parsing) ───");
+   run_bsonic_arrival(port, clients, ops_per_client, pipe_size);
 
-   // SECTION 3: Redis2Mongo Protocol Stack (Full RESP Parser + Replies, Null Store)
-   println!("── BENCHMARK 3: Redis2Mongo TCP + Full RESP Parser + Frame Replies ───────────");
-   redis2mongo::handler::conn::set_null_store(true);
-   redis2mongo::handler::conn::set_raw_arrival_only(false);
+   // SECTION 3: BSONic Protocol Stack (Full RESP Parser + Replies, Null Store)
+   println!("── BENCHMARK 3: BSONic TCP + Full RESP Parser + Frame Replies ───────────");
+   bsonic::handler::conn::set_null_store(true);
+   bsonic::handler::conn::set_raw_arrival_only(false);
 
    // Warmup
    let mut warmup = dial(port);
@@ -448,7 +448,7 @@ fn main() {
    println!("                         SUMMARY COMPARISON                               ");
    println!("==========================================================================");
    println!("  1. Raw Linux Kernel TCP loopback ceiling");
-   println!("  2. Redis2Mongo Mio Worker Ingress (ready at parser buffer, zero parsing)");
-   println!("  3. Redis2Mongo Full RESP Parser Protocol Layer (zero storage overhead)");
+   println!("  2. BSONic Mio Worker Ingress (ready at parser buffer, zero parsing)");
+   println!("  3. BSONic Full RESP Parser Protocol Layer (zero storage overhead)");
    println!("==========================================================================\n");
 }

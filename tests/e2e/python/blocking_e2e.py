@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """End-to-end checks for blocking commands against a running server.
 
-    REDIS2MONGO_PORT=8000 python3 tests/e2e/python/blocking_e2e.py
+    BSONIC_PORT=8000 python3 tests/e2e/python/blocking_e2e.py
 """
 import os
 import socket
 import threading
 import time
 
-PORT = int(os.environ.get("REDIS2MONGO_PORT", "8000"))
+PORT = int(os.environ.get("BSONIC_PORT", "8000"))
 
 
 from client import Client, check

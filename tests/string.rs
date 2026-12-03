@@ -1,7 +1,7 @@
 mod common;
 use common::*;
 use foldhash::{HashMap, HashMapExt};
-use redis2mongo::storage::value::StoreValue;
+use bsonic::storage::value::StoreValue;
 
 // SET / GET
 

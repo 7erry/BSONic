@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="./logo.png" alt="Redis2Mongo" width="256" />
+  <img src="./logo.png" alt="BSONic" width="256" />
 </p>
 
-<h1 align="center">Redis2Mongo</h1>
+<h1 align="center">BSONic</h1>
 
 <p align="center">
   <b>Redis-compatible in-memory database with a MongoDB Atlas wire-protocol cache proxy, written in Rust.</b>
@@ -39,11 +39,11 @@
 
 ## 🌟 Overview
 
-**Redis2Mongo** is a modern, ultra-high-performance in-memory database and caching layer built from the ground up in Rust. It serves as a seamless, drop-in replacement for Redis® (wire-compatible with both RESP2 and RESP3 protocols) while delivering higher concurrency, lower memory overhead, and multi-model capabilities.
+**BSONic** is a modern, ultra-high-performance in-memory database and caching layer built from the ground up in Rust. It serves as a seamless, drop-in replacement for Redis® (wire-compatible with both RESP2 and RESP3 protocols) while delivering higher concurrency, lower memory overhead, and multi-model capabilities.
 
-Unlike traditional single-threaded architectures, Redis2Mongo uses a **thread-per-core** model with sharded lock-free hash tables (`customhash`), optimistic zero-copy seqlock reads (`SmallStr`), and epoch-based memory reclamation (EBR).
+Unlike traditional single-threaded architectures, BSONic uses a **thread-per-core** model with sharded lock-free hash tables (`customhash`), optimistic zero-copy seqlock reads (`SmallStr`), and epoch-based memory reclamation (EBR).
 
-In addition to standard Key-Value operations, Redis2Mongo natively integrates:
+In addition to standard Key-Value operations, BSONic natively integrates:
 - **MongoDB Atlas Cache Proxy**: Speaks MongoDB OP_MSG for `find`, `insert`, `update`, and `delete`. `find` results are cached; a write drops the cache for that collection.
 - **Vector Similarity Search**: High-performance HNSW indexing with cosine, Euclidean, and inner-product distance metrics, scalar quantization (SQ8), and hybrid filtering.
 - **Document Store**: Full JSON document querying and mutation (`JSON.*`).
@@ -66,20 +66,20 @@ In addition to standard Key-Value operations, Redis2Mongo natively integrates:
 
 ## 🐳 Quick Start with Docker
 
-The fastest way to get started with Redis2Mongo is using our official Docker image.
+The fastest way to get started with BSONic is using our official Docker image.
 
 ### Run with Docker
 
 ```bash
 # Pull the latest image
-docker pull 7erry/redis2mongo:latest
+docker pull 7erry/bsonic:latest
 
-# Run Redis2Mongo mapping Redis port 6379 to Redis2Mongo's internal port 8000
+# Run BSONic mapping Redis port 6379 to BSONic's internal port 8000
 docker run -d \
-  --name redis2mongo \
+  --name bsonic \
   -p 6379:8000 \
-  -v redis2mongo-data:/data \
-  7erry/redis2mongo:latest
+  -v bsonic-data:/data \
+  7erry/bsonic:latest
 ```
 
 ### Verify with `redis-cli`
@@ -90,11 +90,11 @@ redis-cli -p 6379 PING
 # Output: PONG
 
 # Set and Get a key
-redis-cli -p 6379 SET mykey "Hello from Redis2Mongo!"
+redis-cli -p 6379 SET mykey "Hello from BSONic!"
 # Output: OK
 
 redis-cli -p 6379 GET mykey
-# Output: "Hello from Redis2Mongo!"
+# Output: "Hello from BSONic!"
 ```
 
 ### Run with Docker Compose
@@ -105,21 +105,21 @@ Save the following as `docker-compose.yml`:
 version: "3.8"
 
 services:
-  redis2mongo:
-    image: 7erry/redis2mongo:latest
-    container_name: redis2mongo
+  bsonic:
+    image: 7erry/bsonic:latest
+    container_name: bsonic
     ports:
       - "6379:8000"
     environment:
-      - REDIS2MONGO_WORKERS=4
-      - REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb
-      - REDIS2MONGO_RDB_INTERVAL=300
+      - BSONIC_WORKERS=4
+      - BSONIC_RDB_PATH=/data/bsonic.rdb
+      - BSONIC_RDB_INTERVAL=300
     volumes:
-      - redis2mongo-data:/data
+      - bsonic-data:/data
     restart: unless-stopped
 
 volumes:
-  redis2mongo-data:
+  bsonic-data:
 ```
 
 Launch with:
@@ -148,14 +148,14 @@ cd Redis2Mongo
 cargo build --release
 
 # 3. Start the server (binds to 0.0.0.0:6379)
-./target/release/redis2mongo --port 6379
+./target/release/bsonic --port 6379
 ```
 
 ---
 
 ## 💻 Connecting with Existing Redis Clients
 
-Because Redis2Mongo is 100% wire-compatible with Redis, you can use your existing client libraries:
+Because BSONic is 100% wire-compatible with Redis, you can use your existing client libraries:
 
 ### Python (`redis-py`)
 
@@ -164,8 +164,8 @@ import redis
 
 client = redis.Redis(host="localhost", port=6379, decode_responses=True)
 
-client.set("framework", "Redis2Mongo")
-print(client.get("framework"))  # Output: Redis2Mongo
+client.set("framework", "BSONic")
+print(client.get("framework"))  # Output: BSONic
 
 # Atomic counters
 client.incr("page_views")
@@ -235,7 +235,7 @@ fn main() -> redis::RedisResult<()> {
 
 ## 🧩 Supported Data Structures & Commands
 
-Redis2Mongo implements all primary Redis data structures and popular extensions:
+BSONic implements all primary Redis data structures and popular extensions:
 
 | Category | Commands | Description |
 | :--- | :--- | :--- |
@@ -257,16 +257,16 @@ Redis2Mongo implements all primary Redis data structures and popular extensions:
 
 ## 🍃 Database Cache Proxy
 
-Redis2Mongo sits in front of MongoDB Atlas. `--db-upstream` accepts `mongodb://` and `mongodb+srv://`. The proxy speaks OP_MSG and forwards commands with the official Rust MongoDB driver.
+BSONic sits in front of MongoDB Atlas. `--db-upstream` accepts `mongodb://` and `mongodb+srv://`. The proxy speaks OP_MSG and forwards commands with the official Rust MongoDB driver.
 
 ### MongoDB Atlas
 
-Clients use a MongoDB driver against `--db-port`. Redis2Mongo answers OP_MSG for `find`, `insert`, `update`, and `delete` (the commands drivers send for `insertOne`, `updateOne`, and `deleteOne`). `find` results are cached by namespace, filter, sort, projection, limit, and skip. A write drops the cache for that collection. `ping`, `hello` / `ismaster`, `endSessions`, and `killCursors` succeed. `getMore` is not implemented: find replies use cursor id `0` and a single `firstBatch`.
+Clients use a MongoDB driver against `--db-port`. BSONic answers OP_MSG for `find`, `insert`, `update`, and `delete` (the commands drivers send for `insertOne`, `updateOne`, and `deleteOne`). `find` results are cached by namespace, filter, sort, projection, limit, and skip. A write drops the cache for that collection. `ping`, `hello` / `ismaster`, `endSessions`, and `killCursors` succeed. `getMore` is not implemented: find replies use cursor id `0` and a single `firstBatch`.
 
-If the Atlas URI contains a user and password, Redis2Mongo requires SCRAM-SHA-256 with those credentials. Passwords are not SASLprep-normalized. A URI without credentials does not require authentication.
+If the Atlas URI contains a user and password, BSONic requires SCRAM-SHA-256 with those credentials. Passwords are not SASLprep-normalized. A URI without credentials does not require authentication.
 
 ```bash
-redis2mongo \
+bsonic \
   --db-upstream 'mongodb+srv://user:password@cluster.example.mongodb.net/' \
   --db-port 27017
 ```
@@ -275,13 +275,13 @@ Point the application driver at `mongodb://user:password@127.0.0.1:27017`.
 
 ### Redis types mirrored to Atlas
 
-When `REDIS2MONGO_DB_UPSTREAM` or `--db-upstream` is a `mongodb://` or `mongodb+srv://` URI, successful writes are upserted into MongoDB and `DEL` removes them. The password stays in the environment or on the process command line. It is not written to the repo.
+When `BSONIC_DB_UPSTREAM` or `--db-upstream` is a `mongodb://` or `mongodb+srv://` URI, successful writes are upserted into MongoDB and `DEL` removes them. The password stays in the environment or on the process command line. It is not written to the repo.
 
 | Variable | Default | Role |
 | :--- | :--- | :--- |
-| `REDIS2MONGO_DB_UPSTREAM` | *unset* | Atlas URI. Example: `mongodb+srv://user:password@cluster.example.mongodb.net/` |
-| `REDIS2MONGO_ATLAS_DB` | `redis2mongo` | Database that receives mirrored keys |
-| `REDIS2MONGO_ATLAS_COLLECTION_PREFIX` | *empty* | Prefix for the per-type collections below |
+| `BSONIC_DB_UPSTREAM` | *unset* | Atlas URI. Example: `mongodb+srv://user:password@cluster.example.mongodb.net/` |
+| `BSONIC_ATLAS_DB` | `bsonic` | Database that receives mirrored keys |
+| `BSONIC_ATLAS_COLLECTION_PREFIX` | *empty* | Prefix for the per-type collections below |
 
 Each document is `{_id: redis key, type, payload}`. `payload` is JSON. `GET` of a key that is not in memory reads `{prefix}string` and returns `payload.value` when that field is a string. Bitmaps and HyperLogLog registers are hex in that JSON because Redis stores them as byte strings. Geospatial points are stored as longitude and latitude decoded from the sorted-set geohash.
 
@@ -298,15 +298,15 @@ Each document is `{_id: redis key, type, payload}`. `payload` is JSON. `GET` of 
 | geospatial | `GEOADD`, `GEOPOS`, `GEODIST`, `GEOHASH`, `GEOSEARCH`, `GEOSEARCHSTORE` | `{prefix}geo` |
 | JSON | `JSON.SET`, `JSON.GET`, `JSON.TYPE`, `JSON.NUMINCRBY`, `JSON.NUMMULTBY`, `JSON.STRAPPEND`, `JSON.STRLEN`, `JSON.ARRAPPEND`, `JSON.ARRINSERT`, `JSON.ARRLEN`, `JSON.ARRINDEX`, `JSON.ARRPOP`, `JSON.ARRTRIM`, `JSON.TOGGLE`, `JSON.OBJKEYS`, `JSON.OBJLEN`, `JSON.MGET`, `JSON.RESP`, `JSON.CLEAR`, `JSON.DEL`, `JSON.FORGET` | `{prefix}json` |
 
-Each write is checked with a redis-cli read and with the MongoDB driver (`{_id`, `type`, `payload}`). `GET` of a string that was inserted only in Atlas, not with `SET`, returns `payload.value`. A second test starts the server with `--db-upstream` and without `REDIS2MONGO_DB_UPSTREAM` and checks `SET` / `GET`.
+Each write is checked with a redis-cli read and with the MongoDB driver (`{_id`, `type`, `payload}`). `GET` of a string that was inserted only in Atlas, not with `SET`, returns `payload.value`. A second test starts the server with `--db-upstream` and without `BSONIC_DB_UPSTREAM` and checks `SET` / `GET`.
 
 The suite does not call commands that would block the client: `BLPOP`, `BRPOP`, `BLMOVE`, `BZPOPMIN`, `BZPOPMAX`. It does not drive stream consumer groups (`XGROUP`, `XACK`, `XINFO`, `XPENDING`, `XCLAIM`, `XAUTOCLAIM`, `XREADGROUP`). It does not cover pub/sub, `MULTI`/`EXEC`, `EVAL`, `FT.*`, or key admin that is not one of the types above (`RENAME`, `COPY`, `UNLINK`, `SCAN`, `SORT`, `LCS`).
 
-With the prefix `redis2mongo_test_` the collections are `redis2mongo_test_string`, `redis2mongo_test_list`, `redis2mongo_test_hash`, `redis2mongo_test_set`, `redis2mongo_test_zset`, `redis2mongo_test_bitmap`, `redis2mongo_test_stream`, `redis2mongo_test_hll`, `redis2mongo_test_geo`, and `redis2mongo_test_json` in database `redis2mongo`. An empty prefix uses `string`, `list`, and the other names with no prefix. The test deletes only the keys it created.
+With the prefix `bsonic_test_` the collections are `bsonic_test_string`, `bsonic_test_list`, `bsonic_test_hash`, `bsonic_test_set`, `bsonic_test_zset`, `bsonic_test_bitmap`, `bsonic_test_stream`, `bsonic_test_hll`, `bsonic_test_geo`, and `bsonic_test_json` in database `bsonic`. An empty prefix uses `string`, `list`, and the other names with no prefix. The test deletes only the keys it created.
 
 ```bash
 brew install redis
-export REDIS2MONGO_DB_UPSTREAM='mongodb+srv://user:password@cluster.example.mongodb.net/'
+export BSONIC_DB_UPSTREAM='mongodb+srv://user:password@cluster.example.mongodb.net/'
 cargo test --test atlas_redis_types -- --test-threads=1
 ```
 
@@ -314,7 +314,7 @@ cargo test --test atlas_redis_types -- --test-threads=1
 
 ## 📊 Performance & Benchmarks
 
-In-memory rows were measured 2026-11-27 on Apple M4 Pro (`machdep.cpu.brand_string`), 14 CPUs (`hw.ncpu`), with `cargo bench --bench without_tcp -- bench` (default worker count = `allowed_cores()`, 14 on this machine). Median latency is the reciprocal of that throughput. Linux `io_uring` was not run (darwin). The loopback TCP table was measured 2026-11-30 on the same machine with redis-benchmark 8.12.0 (`/opt/homebrew/bin/redis-benchmark`) against this server on `127.0.0.1`, 16 concurrent clients, 100,000 requests, default 3-byte payload, no pipeline: `redis-benchmark -h 127.0.0.1 -p 65260 -c 16 -n 100000 -t set,get,incr,mset --precision 3`. Requests/sec, p50, and p99 are that run's latency summary. The server was release `redis2mongo` with `REDIS2MONGO_BIND=127.0.0.1`, `REDIS2MONGO_RDB_INTERVAL=0`, a temp RDB under `/tmp`, and `REDIS2MONGO_DB_UPSTREAM` unset (14 workers).
+In-memory rows were measured 2026-11-27 on Apple M4 Pro (`machdep.cpu.brand_string`), 14 CPUs (`hw.ncpu`), with `cargo bench --bench without_tcp -- bench` (default worker count = `allowed_cores()`, 14 on this machine). Median latency is the reciprocal of that throughput. Linux `io_uring` was not run (darwin). The loopback TCP table was measured 2026-11-30 on the same machine with redis-benchmark 8.12.0 (`/opt/homebrew/bin/redis-benchmark`) against this server on `127.0.0.1`, 16 concurrent clients, 100,000 requests, default 3-byte payload, no pipeline: `redis-benchmark -h 127.0.0.1 -p 65260 -c 16 -n 100000 -t set,get,incr,mset --precision 3`. Requests/sec, p50, and p99 are that run's latency summary. The server was release `bsonic` with `BSONIC_BIND=127.0.0.1`, `BSONIC_RDB_INTERVAL=0`, a temp RDB under `/tmp`, and `BSONIC_DB_UPSTREAM` unset (14 workers).
 
 ### In-Memory Engine Throughput
 
@@ -346,16 +346,16 @@ All configuration options can be passed via command-line arguments or environmen
 
 | Environment Variable | CLI Option | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `REDIS2MONGO_PORT` | `-p`, `--port` | `8000` | Listening port for client connections |
-| `REDIS2MONGO_BIND` | `-b`, `--bind` | `0.0.0.0` | IP address or interface to bind |
-| `REDIS2MONGO_UNIX_SOCKET` | `--unix-socket` | *None* | Unix domain socket path for zero-overhead local IPC |
-| `REDIS2MONGO_WORKERS` | `-w`, `--workers` | Auto (CPUs) | Number of worker event-loop threads |
-| `REDIS2MONGO_AUTH` | `--auth` | *None* | Require authentication password (`AUTH <pwd>`) |
-| `REDIS2MONGO_MAX_CLIENTS` | `--max-clients` | `10000` | Maximum simultaneous client connections |
-| `REDIS2MONGO_RDB_PATH` | `--rdb-path` | `dump.rdb` | Target destination file for point-in-time snapshots |
-| `REDIS2MONGO_RDB_INTERVAL` | `--rdb-interval` | `300` | Seconds between background RDB snapshots (0 = disabled) |
-| `REDIS2MONGO_IO_URING` | *N/A* | `false` | Enable Linux `io_uring` batched socket sends |
-| `REDIS2MONGO_CLUSTER_ENABLED`| *N/A* | `false` | Enable distributed Redis cluster mode |
+| `BSONIC_PORT` | `-p`, `--port` | `8000` | Listening port for client connections |
+| `BSONIC_BIND` | `-b`, `--bind` | `0.0.0.0` | IP address or interface to bind |
+| `BSONIC_UNIX_SOCKET` | `--unix-socket` | *None* | Unix domain socket path for zero-overhead local IPC |
+| `BSONIC_WORKERS` | `-w`, `--workers` | Auto (CPUs) | Number of worker event-loop threads |
+| `BSONIC_AUTH` | `--auth` | *None* | Require authentication password (`AUTH <pwd>`) |
+| `BSONIC_MAX_CLIENTS` | `--max-clients` | `10000` | Maximum simultaneous client connections |
+| `BSONIC_RDB_PATH` | `--rdb-path` | `dump.rdb` | Target destination file for point-in-time snapshots |
+| `BSONIC_RDB_INTERVAL` | `--rdb-interval` | `300` | Seconds between background RDB snapshots (0 = disabled) |
+| `BSONIC_IO_URING` | *N/A* | `false` | Enable Linux `io_uring` batched socket sends |
+| `BSONIC_CLUSTER_ENABLED`| *N/A* | `false` | Enable distributed Redis cluster mode |
 
 ---
 
@@ -369,4 +369,4 @@ All configuration options can be passed via command-line arguments or environmen
 
 ## 📄 License
 
-Redis2Mongo is open-sourced under the terms of both the **Apache License (Version 2.0)** and the **MIT License**. You may choose either license at your option. See [LICENSE](LICENSE) for details.
+BSONic is open-sourced under the terms of both the **Apache License (Version 2.0)** and the **MIT License**. You may choose either license at your option. See [LICENSE](LICENSE) for details.

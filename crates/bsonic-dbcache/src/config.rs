@@ -51,7 +51,7 @@ impl AuthUsers {
 
    fn parse_file(&mut self, path: &str) {
       let Ok(contents) = std::fs::read_to_string(path) else {
-         eprintln!("redis2mongo: cannot read REDIS2MONGO_DB_AUTH_FILE={path}");
+         eprintln!("bsonic: cannot read BSONIC_DB_AUTH_FILE={path}");
          return;
       };
       for line in contents.lines() {
@@ -112,16 +112,16 @@ impl DbCacheConfig {
          var(names).map(|v| v == "1" || v.eq_ignore_ascii_case("true") || v == "yes")
       };
 
-      let upstream = var(&["REDIS2MONGO_PROXY_UPSTREAM_URL", "REDIS2MONGO_DB_UPSTREAM"]);
+      let upstream = var(&["BSONIC_PROXY_UPSTREAM_URL", "BSONIC_DB_UPSTREAM"]);
       let mongo = upstream.as_deref().is_some_and(is_mongo_uri);
       let enabled =
-         mongo || flag(&["REDIS2MONGO_PROXY_ENABLED", "REDIS2MONGO_DB_PROXY"]).unwrap_or(false);
+         mongo || flag(&["BSONIC_PROXY_ENABLED", "BSONIC_DB_PROXY"]).unwrap_or(false);
 
-      let port = var(&["REDIS2MONGO_PROXY_PORT", "REDIS2MONGO_DB_PORT"])
+      let port = var(&["BSONIC_PROXY_PORT", "BSONIC_DB_PORT"])
          .and_then(|p| p.parse::<u16>().ok())
          .unwrap_or(27017);
       let bind =
-         var(&["REDIS2MONGO_PROXY_BIND", "REDIS2MONGO_DB_BIND"]).unwrap_or_else(|| "0.0.0.0".to_string());
+         var(&["BSONIC_PROXY_BIND", "BSONIC_DB_BIND"]).unwrap_or_else(|| "0.0.0.0".to_string());
 
       let mut auth_users = AuthUsers::default();
       if let Some(ref uri) = upstream
@@ -129,10 +129,10 @@ impl DbCacheConfig {
       {
          auth_users.insert(&user, &password);
       }
-      if let Some(spec) = var(&["REDIS2MONGO_PROXY_USERS", "REDIS2MONGO_DB_AUTH_USERS"]) {
+      if let Some(spec) = var(&["BSONIC_PROXY_USERS", "BSONIC_DB_AUTH_USERS"]) {
          auth_users.parse_inline(&spec);
       }
-      if let Some(path) = var(&["REDIS2MONGO_PROXY_USERS_FILE", "REDIS2MONGO_DB_AUTH_FILE"]) {
+      if let Some(path) = var(&["BSONIC_PROXY_USERS_FILE", "BSONIC_DB_AUTH_FILE"]) {
          auth_users.parse_file(&path);
       }
 
@@ -161,12 +161,12 @@ mod tests {
    fn mongo_upstream_enables_the_proxy() {
       let c = config(&[
          (
-            "REDIS2MONGO_PROXY_UPSTREAM_URL",
+            "BSONIC_PROXY_UPSTREAM_URL",
             "mongodb://alice:secret@cluster.example/?retryWrites=true",
          ),
-         ("REDIS2MONGO_PROXY_PORT", "27018"),
-         ("REDIS2MONGO_PROXY_BIND", "127.0.0.1"),
-         ("REDIS2MONGO_PROXY_USERS", "bob:pw2"),
+         ("BSONIC_PROXY_PORT", "27018"),
+         ("BSONIC_PROXY_BIND", "127.0.0.1"),
+         ("BSONIC_PROXY_USERS", "bob:pw2"),
       ]);
       assert!(c.enabled);
       assert_eq!(c.listen_addr, "127.0.0.1:27018");
@@ -176,7 +176,7 @@ mod tests {
 
    #[test]
    fn non_mongo_upstream_is_ignored() {
-      let c = config(&[("REDIS2MONGO_PROXY_UPSTREAM_URL", "postgres://u:p@db:5432/app")]);
+      let c = config(&[("BSONIC_PROXY_UPSTREAM_URL", "postgres://u:p@db:5432/app")]);
       assert!(!c.enabled);
       assert!(c.upstream_addr.is_none());
    }

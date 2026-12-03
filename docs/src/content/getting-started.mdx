@@ -1,18 +1,18 @@
 ---
 title: Getting Started
-description: Install and run Redis2Mongo in under a minute.
+description: Install and run BSONic in under a minute.
 order: 2
 ---
 
 ## Quick Start with Docker
 
-The recommended way to run Redis2Mongo in production:
+The recommended way to run BSONic in production:
 
 ```bash
-docker run -d --name redis2mongo -p 8000:8000 7erry/redis2mongo:latest
+docker run -d --name bsonic -p 8000:8000 7erry/bsonic:latest
 ```
 
-Redis2Mongo starts on port `8000` by default and is ready to accept connections immediately.
+BSONic starts on port `8000` by default and is ready to accept connections immediately.
 
 ## Verify It Works
 
@@ -20,20 +20,20 @@ Redis2Mongo starts on port `8000` by default and is ready to accept connections 
 redis-cli -p 8000
 127.0.0.1:8000> PING
 PONG
-127.0.0.1:8000> SET name redis2mongo
+127.0.0.1:8000> SET name bsonic
 OK
 127.0.0.1:8000> GET name
-"redis2mongo"
+"bsonic"
 ```
 
 ## With Persistent Data
 
 ```bash
-docker run -d --name redis2mongo \
+docker run -d --name bsonic \
   -p 8000:8000 \
-  -v redis2mongo-data:/data \
-  -e REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb \
-  7erry/redis2mongo:latest
+  -v bsonic-data:/data \
+  -e BSONIC_RDB_PATH=/data/bsonic.rdb \
+  7erry/bsonic:latest
 ```
 
 ## Build from Source (Development)
@@ -42,7 +42,7 @@ docker run -d --name redis2mongo \
 git clone https://github.com/7erry/Redis2Mongo.git
 cd Redis2Mongo
 cargo build --release
-./target/release/redis2mongo
+./target/release/bsonic
 ```
 
 ## Requirements

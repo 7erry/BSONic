@@ -4,7 +4,7 @@ import { EngineComparison } from "@/components/EngineComparison";
 import "./landing.css";
 
 const guides = [
-   { href: "/docs/getting-started", title: "Getting started", text: "Install Redis2Mongo and connect your first client.", icon: FiTerminal },
+   { href: "/docs/getting-started", title: "Getting started", text: "Install BSONic and connect your first client.", icon: FiTerminal },
    { href: "/docs/docker", title: "Docker deployment", text: "Run a container and persist your data.", icon: FiBox },
    { href: "/docs/commands-strings", title: "Command reference", text: "Look up commands and their arguments.", icon: FiCode },
    { href: "/docs/architecture", title: "Architecture", text: "Explore storage, concurrency, and isolation.", icon: FiLayers },
@@ -16,7 +16,7 @@ export default function HomePage() {
          <div className="landing-mast">
             <section className="landing-hero landing-wrap">
                <div className="landing-lead">
-                  <Link className="landing-version" href="/docs/changelog-0-6-0"><i aria-hidden="true" />Redis2Mongo v0.6.0 <FiArrowUpRight /></Link>
+                  <Link className="landing-version" href="/docs/changelog-0-6-0"><i aria-hidden="true" />BSONic v0.6.0 <FiArrowUpRight /></Link>
                   <h1>In-memory database<br /><span>built in Rust.</span></h1>
                   <p>Use a Redis client for the in-memory store, or a MongoDB driver against the Atlas cache proxy.</p>
                   <div className="landing-actions">
@@ -63,7 +63,7 @@ export default function HomePage() {
          <div className="landing-wrap">
             <EngineComparison />
             <section className="landing-native" aria-labelledby="native-title">
-               <h2 id="native-title">Redis2Mongo with 12 workers</h2>
+               <h2 id="native-title">BSONic with 12 workers</h2>
                <dl>
                   <div><dt>Pipelined GET / sec</dt><dd>49.75<span>M</span></dd></div>
                   <div><dt>Pipelined SET / sec</dt><dd>44.27<span>M</span></dd></div>
@@ -75,14 +75,14 @@ export default function HomePage() {
                   <h2 id="start-title">Run locally</h2>
                   <div className="landing-terminal">
                      <div><FiTerminal aria-hidden="true" /> Terminal</div>
-                     <pre tabIndex={0} aria-label="Docker quick start commands"><code><span>$</span> docker run -d -p 127.0.0.1:8000:8000 7erry/redis2mongo:latest{"\n"}<span>$</span> redis-cli -p 8000 SET hello world{"\n"}<b>OK</b>{"\n"}<span>$</span> redis-cli -p 8000 GET hello{"\n"}<b>"world"</b></code></pre>
+                     <pre tabIndex={0} aria-label="Docker quick start commands"><code><span>$</span> docker run -d -p 127.0.0.1:8000:8000 7erry/bsonic:latest{"\n"}<span>$</span> redis-cli -p 8000 SET hello world{"\n"}<b>OK</b>{"\n"}<span>$</span> redis-cli -p 8000 GET hello{"\n"}<b>"world"</b></code></pre>
                   </div>
                </section>
                <section className="landing-guides" aria-label="Documentation guides">
                   {guides.map(({ href, title, text, icon: Icon }) => <Link key={href} href={href}><Icon aria-hidden="true" /><div><h3>{title}</h3><p>{text}</p></div><FiArrowUpRight aria-hidden="true" /></Link>)}
                </section>
             </div>
-            <footer className="landing-footer"><span>Redis2Mongo</span><a className="landing-text-link" href="https://github.com/7erry/Redis2Mongo"><FiGithub /> GitHub</a></footer>
+            <footer className="landing-footer"><span>BSONic</span><a className="landing-text-link" href="https://github.com/7erry/Redis2Mongo"><FiGithub /> GitHub</a></footer>
          </div>
       </main>
    );

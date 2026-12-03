@@ -1,52 +1,52 @@
 ---
 title: Docker
-description: Run Redis2Mongo with Docker and Docker Compose — KV engine and DB cache proxy.
+description: Run BSONic with Docker and Docker Compose — KV engine and DB cache proxy.
 order: 3
 ---
 
 ## Quick start
 
-Start Redis2Mongo with its data stored in a named Docker volume:
+Start BSONic with its data stored in a named Docker volume:
 
 ```bash
-docker run -d --name redis2mongo \
+docker run -d --name bsonic \
   -p 127.0.0.1:8000:8000 \
-  -v redis2mongo-data:/data \
-  -e REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb \
-  7erry/redis2mongo:latest
+  -v bsonic-data:/data \
+  -e BSONIC_RDB_PATH=/data/bsonic.rdb \
+  7erry/bsonic:latest
 ```
 
 Check that it is ready and try a key using the Redis-compatible client inside the container:
 
 ```bash
-docker exec redis2mongo redis-cli -p 8000 PING
-docker exec redis2mongo redis-cli -p 8000 SET greeting "Hello from Redis2Mongo"
-docker exec redis2mongo redis-cli -p 8000 GET greeting
+docker exec bsonic redis-cli -p 8000 PING
+docker exec bsonic redis-cli -p 8000 SET greeting "Hello from BSONic"
+docker exec bsonic redis-cli -p 8000 GET greeting
 ```
 
-Expected replies are `PONG`, `OK`, and `Hello from Redis2Mongo`. The port mapping binds to localhost. For other machines to connect, choose a suitable network interface and access controls.
+Expected replies are `PONG`, `OK`, and `Hello from BSONic`. The port mapping binds to localhost. For other machines to connect, choose a suitable network interface and access controls.
 
 Save the current dataset and inspect logs when needed:
 
 ```bash
-docker exec redis2mongo redis-cli -p 8000 SAVE
-docker logs -f redis2mongo
+docker exec bsonic redis-cli -p 8000 SAVE
+docker logs -f bsonic
 ```
 
-Restart the container with `docker restart redis2mongo`. The named volume retains `/data` across container replacement. To build the image from this checkout, run `docker build -t redis2mongo:local .` and substitute `redis2mongo:local` in the commands above.
+Restart the container with `docker restart bsonic`. The named volume retains `/data` across container replacement. To build the image from this checkout, run `docker build -t bsonic:local .` and substitute `bsonic:local` in the commands above.
 
 ## Optional io_uring sends
 
-The Linux image built from this checkout uses ordinary socket writes by default. To request io_uring batched sends, set this environment variable on the Redis2Mongo service and recreate the container:
+The Linux image built from this checkout uses ordinary socket writes by default. To request io_uring batched sends, set this environment variable on the BSONic service and recreate the container:
 
 ```yaml
 services:
-  redis2mongo:
+  bsonic:
     build: .
     ports:
       - "127.0.0.1:8000:8000"
     environment:
-      REDIS2MONGO_IO_URING: "true"
+      BSONIC_IO_URING: "true"
 ```
 
 Each worker checks a socket send through its ring at startup. If the kernel or container policy prevents setup or submission, the worker logs the reason and uses ordinary writes. Docker’s default seccomp profile blocks ring setup. If your deployment uses a profile that permits `io_uring_setup` and `io_uring_enter`, select that file under the service’s `security_opt` with `seccomp=./your-profile.json`. [Docker seccomp documentation](https://docs.docker.com/engine/security/seccomp/)
@@ -58,13 +58,13 @@ Omit the variable or set it to `"false"` to disable ring setup.
 For an isolated one-worker test, use a different container name and host port:
 
 ```bash
-docker run -d --name redis2mongo-limited \
+docker run -d --name bsonic-limited \
   --cpus=1 --memory=512m \
   -p 127.0.0.1:8001:8000 \
-  -e REDIS2MONGO_WORKERS=1 \
-  7erry/redis2mongo:latest
+  -e BSONIC_WORKERS=1 \
+  7erry/bsonic:latest
 
-docker exec redis2mongo-limited redis-cli -p 8000 PING
+docker exec bsonic-limited redis-cli -p 8000 PING
 ```
 
 The `--cpus` quota limits total CPU time. Add `--cpuset-cpus` with a CPU available on your host if you also need to pin execution to a specific core.
@@ -72,28 +72,28 @@ The `--cpus` quota limits total CPU time. Add `--cpuset-cpus` with a CPU availab
 ## With Persistent Data
 
 ```bash
-docker run -d --name redis2mongo \
+docker run -d --name bsonic \
   -p 8000:8000 \
-  -v redis2mongo-data:/data \
-  -e REDIS2MONGO_RDB_PATH=/data/redis2mongo.rdb \
-  7erry/redis2mongo:latest
+  -v bsonic-data:/data \
+  -e BSONIC_RDB_PATH=/data/bsonic.rdb \
+  7erry/bsonic:latest
 ```
 
 ## Docker Compose (KV Only)
 
 ```yaml
 services:
-  redis2mongo:
-    image: 7erry/redis2mongo:latest
+  bsonic:
+    image: 7erry/bsonic:latest
     ports:
       - "8000:8000"
     environment:
-      REDIS2MONGO_PORT: "8000"
-      REDIS2MONGO_MAX_KEYS: "5000000"
-      REDIS2MONGO_RDB_INTERVAL: "60"
-      REDIS2MONGO_RDB_PATH: "/data/redis2mongo.rdb"
+      BSONIC_PORT: "8000"
+      BSONIC_MAX_KEYS: "5000000"
+      BSONIC_RDB_INTERVAL: "60"
+      BSONIC_RDB_PATH: "/data/bsonic.rdb"
     volumes:
-      - redis2mongo-data:/data
+      - bsonic-data:/data
     restart: unless-stopped
     deploy:
       resources:
@@ -101,45 +101,45 @@ services:
           memory: 512M
 
 volumes:
-  redis2mongo-data:
+  bsonic-data:
 ```
 
 ## Docker Compose with DB Cache Proxy
 
-Point the MongoDB driver at Redis2Mongo. `find` results are cached until a write to that collection.
+Point the MongoDB driver at BSONic. `find` results are cached until a write to that collection.
 
 ```yaml
 services:
   app:
     build: .
     depends_on:
-      - redis2mongo
+      - bsonic
     environment:
-      REDIS_URL: redis://redis2mongo:8000
-      MONGODB_URI: mongodb://user:password@redis2mongo:27017
+      REDIS_URL: redis://bsonic:8000
+      MONGODB_URI: mongodb://user:password@bsonic:27017
 
-  redis2mongo:
-    image: 7erry/redis2mongo:latest
+  bsonic:
+    image: 7erry/bsonic:latest
     ports:
       - "8000:8000"
       - "27017:27017"
     environment:
-      REDIS2MONGO_PORT: "8000"
-      REDIS2MONGO_RDB_PATH: /data/redis2mongo.rdb
-      REDIS2MONGO_PROXY_PORT: "27017"
-      REDIS2MONGO_PROXY_UPSTREAM_URL: mongodb+srv://user:password@cluster.example.mongodb.net/
+      BSONIC_PORT: "8000"
+      BSONIC_RDB_PATH: /data/bsonic.rdb
+      BSONIC_PROXY_PORT: "27017"
+      BSONIC_PROXY_UPSTREAM_URL: mongodb+srv://user:password@cluster.example.mongodb.net/
     volumes:
-      - redis2mongo-data:/data
+      - bsonic-data:/data
     restart: unless-stopped
 
 volumes:
-  redis2mongo-data:
+  bsonic-data:
 ```
 
 ## Custom Port (Redis-compatible 6379)
 
 ```bash
-docker run -p 6379:6379 -e REDIS2MONGO_PORT=6379 7erry/redis2mongo:latest
+docker run -p 6379:6379 -e BSONIC_PORT=6379 7erry/bsonic:latest
 ```
 
 Standard Redis clients connect without specifying a port:
@@ -157,21 +157,21 @@ services:
   app:
     build: .
     depends_on:
-      - redis2mongo
+      - bsonic
     environment:
-      REDIS_URL: "redis://redis2mongo:8000"
+      REDIS_URL: "redis://bsonic:8000"
 
-  redis2mongo:
-    image: 7erry/redis2mongo:latest
+  bsonic:
+    image: 7erry/bsonic:latest
     ports:
       - "8000:8000"
     volumes:
-      - redis2mongo-data:/data
+      - bsonic-data:/data
     environment:
-      REDIS2MONGO_RDB_PATH: "/data/redis2mongo.rdb"
+      BSONIC_RDB_PATH: "/data/bsonic.rdb"
 
 volumes:
-  redis2mongo-data:
+  bsonic-data:
 ```
 
 ## Health Check

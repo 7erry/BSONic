@@ -336,7 +336,7 @@ pub fn start_peer_manager(config: &ClusterConfig, state: ClusterState) -> PeerMa
       let worker_reconnect_count = Arc::clone(&reconnect_count);
       let node = node.clone();
       if let Ok(worker) = thread::Builder::new()
-         .name(format!("redis2mongo-cluster-out-{}", node.id))
+         .name(format!("bsonic-cluster-out-{}", node.id))
          .stack_size(64 * 1024)
          .spawn(move || {
             let ctx = PeerWorkerContext {
@@ -388,7 +388,7 @@ pub fn start_replication_streams(
       let store = Arc::clone(&store);
       let local_id = local_id.clone();
       let _ = thread::Builder::new()
-            .name(format!("redis2mongo-repl-{replica_id}"))
+            .name(format!("bsonic-repl-{replica_id}"))
             .stack_size(64 * 1024)
             .spawn(move || {
                 let identity = log.identity().unwrap_or([0; 16]);
@@ -610,7 +610,7 @@ fn send_snapshot(
    log: &ReplicationCoordinator,
 ) -> Option<u64> {
    store.record_snapshot_attempt();
-   let path = std::env::temp_dir().join(format!("redis2mongo-repl-{local_id}-{replica_id}.rdb"));
+   let path = std::env::temp_dir().join(format!("bsonic-repl-{local_id}-{replica_id}.rdb"));
    let write_guard = store.cluster_write_guard();
    if crate::storage::rdb::save(store, path.to_str().unwrap_or("")).is_err() {
       return None;
@@ -697,7 +697,7 @@ pub fn start_health_monitor(
    state: ClusterState,
 ) {
    let _ = thread::Builder::new()
-      .name("redis2mongo-cluster-health".into())
+      .name("bsonic-cluster-health".into())
       .stack_size(64 * 1024)
       .spawn(move || {
          let mut reported = HashMap::<String, Instant>::new();
@@ -881,7 +881,7 @@ fn run_peer_worker(
                      let pending = requests.clone();
                      let peer_health = health.clone();
                      thread::Builder::new()
-                        .name(format!("redis2mongo-cluster-in-{}", node.id))
+                        .name(format!("bsonic-cluster-in-{}", node.id))
                         .stack_size(64 * 1024)
                         .spawn(move || read_replies(reader, pending, peer_health, generation))
                         .ok();
@@ -975,12 +975,12 @@ fn resolve_peer_address(address: &str, node_id: &str) -> Vec<SocketAddr> {
       Ok(resolved) => {
          let candidates: Vec<SocketAddr> = resolved.collect();
          if candidates.is_empty() {
-            eprintln!("redis2mongo: cluster address {address} for node {node_id} resolved to nothing");
+            eprintln!("bsonic: cluster address {address} for node {node_id} resolved to nothing");
          }
          candidates
       }
       Err(error) => {
-         eprintln!("redis2mongo: cannot resolve cluster address {address} for node {node_id}: {error}");
+         eprintln!("bsonic: cannot resolve cluster address {address} for node {node_id}: {error}");
          Vec::new()
       }
    }

@@ -238,11 +238,11 @@ def main():
     parser.add_argument("--seconds", type=float, default=15)
     parser.add_argument("--stress-only", action="store_true")
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix="redis2mongo-isolation-") as directory:
+    with tempfile.TemporaryDirectory(prefix="bsonic-isolation-") as directory:
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             client.PORT = probe.getsockname()[1]
-        env = dict(os.environ, REDIS2MONGO_PORT=str(client.PORT), REDIS2MONGO_WORKERS=os.environ.get("REDIS2MONGO_WORKERS", "12"), REDIS2MONGO_BIND="127.0.0.1", REDIS2MONGO_RDB_INTERVAL="86400", REDIS2MONGO_RDB_PATH=directory+"/dump.rdb")
+        env = dict(os.environ, BSONIC_PORT=str(client.PORT), BSONIC_WORKERS=os.environ.get("BSONIC_WORKERS", "12"), BSONIC_BIND="127.0.0.1", BSONIC_RDB_INTERVAL="86400", BSONIC_RDB_PATH=directory+"/dump.rdb")
         with open(directory+"/server.log", "w+") as log:
             server = subprocess.Popen([str(Path(args.binary).resolve())], env=env, stdout=log, stderr=log)
             try:

@@ -7,16 +7,16 @@ import tempfile
 import time
 
 root = Path(__file__).resolve().parents[3]
-binary = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("REDIS2MONGO_BIN", str(Path(os.environ.get("CARGO_TARGET_DIR", root / "target")) / "release/redis2mongo"))).resolve()
+binary = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("BSONIC_BIN", str(Path(os.environ.get("CARGO_TARGET_DIR", root / "target")) / "release/bsonic"))).resolve()
 if not binary.is_file():
     raise SystemExit(f"Server binary does not exist: {binary}")
 
 for name in ["blocking", "stream", "search", "text", "isolation", "integrity", "cluster"]:
-    with tempfile.TemporaryDirectory(prefix="redis2mongo-e2e-") as work:
+    with tempfile.TemporaryDirectory(prefix="bsonic-e2e-") as work:
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             port = reservation.getsockname()[1]
-        env = dict(os.environ, REDIS2MONGO_PORT=str(port), REDIS2MONGO_RDB_PATH=str(Path(work) / "snapshot.rdb"), PYTHONDONTWRITEBYTECODE="1")
+        env = dict(os.environ, BSONIC_PORT=str(port), BSONIC_RDB_PATH=str(Path(work) / "snapshot.rdb"), PYTHONDONTWRITEBYTECODE="1")
         server = None
         with open(Path(work) / "server.log", "wb") as log:
             try:

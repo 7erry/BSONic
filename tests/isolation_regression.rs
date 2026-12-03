@@ -1,7 +1,7 @@
-use redis2mongo::handler::Conn;
-use redis2mongo::handler::net::Stream;
-use redis2mongo::pubsub::{Completion, PubSub, WorkerNotifier};
-use redis2mongo::storage::store::Store;
+use bsonic::handler::Conn;
+use bsonic::handler::net::Stream;
+use bsonic::pubsub::{Completion, PubSub, WorkerNotifier};
+use bsonic::storage::store::Store;
 use std::io::Read;
 use std::sync::Arc;
 

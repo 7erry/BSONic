@@ -81,7 +81,7 @@ impl Store {
          None => self.data.locate_key(key),
       };
       let store_val = StoreValue {
-         value: crate::storage::value::Redis2Mongo::String(SmallStr::new(value)),
+         value: crate::storage::value::BSONic::String(SmallStr::new(value)),
          expires_ms,
       };
       if self.data.insert_slot_fast_located(h, idx, key, store_val) {
@@ -103,7 +103,7 @@ impl Store {
       expires_ms: u64,
    ) {
       let store_val = StoreValue {
-         value: crate::storage::value::Redis2Mongo::String(SmallStr::new(value)),
+         value: crate::storage::value::BSONic::String(SmallStr::new(value)),
          expires_ms,
       };
       self.data.set_str_hinted(key, hash, store_val);
@@ -123,7 +123,7 @@ impl Store {
    ) {
       let idx = self.data.shard_of(hash);
       let store_val = StoreValue {
-         value: crate::storage::value::Redis2Mongo::String(SmallStr::new(value)),
+         value: crate::storage::value::BSONic::String(SmallStr::new(value)),
          expires_ms,
       };
       if self
@@ -141,7 +141,7 @@ impl Store {
 
    fn set_string_fallback_bytes(&self, key: &[u8], hash: u64, value: &[u8], expires_ms: u64) {
       let store_val = StoreValue {
-         value: crate::storage::value::Redis2Mongo::String(SmallStr::from_slice(value)),
+         value: crate::storage::value::BSONic::String(SmallStr::from_slice(value)),
          expires_ms,
       };
       self
@@ -169,7 +169,7 @@ impl Store {
    #[inline]
    pub fn try_set_string(&self, key: &str, value: &str, expires_ms: u64) -> Result<(), Full> {
       let store_val = StoreValue {
-         value: crate::storage::value::Redis2Mongo::String(SmallStr::new(value)),
+         value: crate::storage::value::BSONic::String(SmallStr::new(value)),
          expires_ms,
       };
       self.data.try_set_str(key, store_val)?;
@@ -190,7 +190,7 @@ impl Store {
          if (state1 & customhash::STATE_MATCH_MASK) == expected && e.key.eq_str(key) {
             let val = unsafe { (*e.value.get()).assume_init_ref() };
             if (val.expires_ms == 0 || !val.is_expired())
-               && let crate::storage::value::Redis2Mongo::String(s) = &val.value
+               && let crate::storage::value::BSONic::String(s) = &val.value
                && s.is_inline()
             {
                let s_copy = s.clone();
@@ -212,7 +212,7 @@ impl Store {
                }
                return None;
             }
-            if let crate::storage::value::Redis2Mongo::String(s) = &read.value {
+            if let crate::storage::value::BSONic::String(s) = &read.value {
                return Some(s.as_str().to_string());
             }
             return None;
@@ -245,7 +245,7 @@ impl Store {
          if (state1 & customhash::STATE_MATCH_MASK) == expected && e.key.eq_str(key) {
             let val = unsafe { (*e.value.get()).assume_init_ref() };
             if (val.expires_ms == 0 || !val.is_expired())
-               && let crate::storage::value::Redis2Mongo::String(s) = &val.value
+               && let crate::storage::value::BSONic::String(s) = &val.value
                && s.is_inline()
             {
                let s_copy = s.clone();
@@ -267,7 +267,7 @@ impl Store {
                }
                return None;
             }
-            if let crate::storage::value::Redis2Mongo::String(s) = &read.value {
+            if let crate::storage::value::BSONic::String(s) = &read.value {
                return Some(s.clone());
             }
             return None;
@@ -278,7 +278,7 @@ impl Store {
          .get_locked(key, |val| {
             if val.is_expired() {
                None
-            } else if let crate::storage::value::Redis2Mongo::String(s) = &val.value {
+            } else if let crate::storage::value::BSONic::String(s) = &val.value {
                Some(s.clone())
             } else {
                None
@@ -377,7 +377,7 @@ impl Store {
             expired = true;
             return false;
          }
-         if let crate::storage::value::Redis2Mongo::String(s) = &val.value {
+         if let crate::storage::value::BSONic::String(s) = &val.value {
             s.write_resp(out);
             return true;
          }
@@ -407,7 +407,7 @@ impl Store {
          if (state1 & customhash::STATE_MATCH_MASK) == expected && e.key.eq_bytes(key) {
             let val = unsafe { (*e.value.get()).assume_init_ref() };
             if (val.expires_ms == 0 || !val.is_expired())
-               && let crate::storage::value::Redis2Mongo::String(s) = &val.value
+               && let crate::storage::value::BSONic::String(s) = &val.value
                && s.is_inline()
             {
                let s_copy = s.clone();
@@ -432,7 +432,7 @@ impl Store {
                }
                return false;
             }
-            if let crate::storage::value::Redis2Mongo::String(s) = &read.value {
+            if let crate::storage::value::BSONic::String(s) = &read.value {
                s.write_resp(out);
                return true;
             }
@@ -544,7 +544,7 @@ impl Store {
             if value.is_expired() {
                return false;
             }
-            if let crate::storage::value::Redis2Mongo::String(value) = &value.value {
+            if let crate::storage::value::BSONic::String(value) = &value.value {
                value.write_resp(out);
                return true;
             }
@@ -641,11 +641,11 @@ impl Store {
                      if val.expires_ms != expires_ms {
                         val.expires_ms = expires_ms;
                      }
-                     if let crate::storage::value::Redis2Mongo::String(ref mut s) = val.value {
+                     if let crate::storage::value::BSONic::String(ref mut s) = val.value {
                         s.overwrite_bytes(value);
                      } else {
                         val.value =
-                           crate::storage::value::Redis2Mongo::String(SmallStr::from_slice(value));
+                           crate::storage::value::BSONic::String(SmallStr::from_slice(value));
                      }
                      customhash::unlock_write(&e.state, locked, true);
                      self.data.touched_bytes(key);
@@ -734,7 +734,7 @@ impl Store {
       match self
          .data
          .probe_or_insert_pinned_bytes(hash, key, pin, &epoch, || StoreValue {
-            value: crate::storage::value::Redis2Mongo::String(SmallStr::from_slice(value)),
+            value: crate::storage::value::BSONic::String(SmallStr::from_slice(value)),
             expires_ms,
          }) {
          customhash::FastSet::Existing(entry) => unsafe {
@@ -755,7 +755,7 @@ impl Store {
    pub fn set_string_fast_bytes(&self, key: &[u8], hash: u64, val_bytes: &[u8]) {
       let idx = self.data.shard_of(hash);
       let store_val = StoreValue {
-         value: crate::storage::value::Redis2Mongo::String(SmallStr::from_slice(val_bytes)),
+         value: crate::storage::value::BSONic::String(SmallStr::from_slice(val_bytes)),
          expires_ms: 0,
       };
       if self
@@ -864,7 +864,7 @@ impl Store {
             expired = true;
             return false;
          }
-         if let crate::storage::value::Redis2Mongo::String(s) = &val.value {
+         if let crate::storage::value::BSONic::String(s) = &val.value {
             s.write_resp(out);
             return true;
          }
@@ -911,7 +911,7 @@ impl Store {
             expired = true;
             return false;
          }
-         if let crate::storage::value::Redis2Mongo::String(s) = &val.value {
+         if let crate::storage::value::BSONic::String(s) = &val.value {
             s.write_resp(out);
             return true;
          }
@@ -930,7 +930,7 @@ impl Store {
          return None;
       }
       match entry.value {
-         crate::storage::value::Redis2Mongo::String(s) => Some(s),
+         crate::storage::value::BSONic::String(s) => Some(s),
          _ => None,
       }
    }
@@ -942,7 +942,7 @@ impl Store {
          } else {
             val.value.as_string().cloned()
          };
-         val.value = crate::storage::value::Redis2Mongo::String(SmallStr::new(new_value));
+         val.value = crate::storage::value::BSONic::String(SmallStr::new(new_value));
          val.expires_ms = 0;
          old
       });
@@ -984,7 +984,7 @@ impl Store {
    pub fn setnx(&self, key: &str, value: &str) -> bool {
       let result = self.data.update_with(key, |current| {
          if current.is_expired() {
-            current.value = crate::storage::value::Redis2Mongo::String(SmallStr::new(value));
+            current.value = crate::storage::value::BSONic::String(SmallStr::new(value));
             current.expires_ms = 0;
             true
          } else {
@@ -997,7 +997,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: crate::storage::value::Redis2Mongo::String(SmallStr::new(value)),
+                  value: crate::storage::value::BSONic::String(SmallStr::new(value)),
                   expires_ms: 0,
                },
             );
@@ -1009,7 +1009,7 @@ impl Store {
    pub fn append(&self, key: &str, suffix: &str) -> Result<usize, &'static str> {
       let result = self.data.update_with(key, |val| {
          if val.is_expired() {
-            val.value = crate::storage::value::Redis2Mongo::String(SmallStr::new(suffix));
+            val.value = crate::storage::value::BSONic::String(SmallStr::new(suffix));
             val.expires_ms = 0;
             return Ok(suffix.len());
          }
@@ -1029,7 +1029,7 @@ impl Store {
             self.data.insert_str(
                key,
                StoreValue {
-                  value: crate::storage::value::Redis2Mongo::String(SmallStr::new(suffix)),
+                  value: crate::storage::value::BSONic::String(SmallStr::new(suffix)),
                   expires_ms: 0,
                },
             );
@@ -1245,7 +1245,7 @@ impl Store {
                      let Some(new) = n.checked_add(delta) else {
                         return Err("increment or decrement would overflow");
                      };
-                     val.value = crate::storage::value::Redis2Mongo::String(SmallStr::from_int(new));
+                     val.value = crate::storage::value::BSONic::String(SmallStr::from_int(new));
                      Ok(new)
                   }
                   None => Err("WRONGTYPE"),
@@ -1299,7 +1299,7 @@ impl Store {
                   Err(_) => return Err("value is not a valid float"),
                };
                let new = n + by;
-               val.value = crate::storage::value::Redis2Mongo::String(SmallStr::from_float(new));
+               val.value = crate::storage::value::BSONic::String(SmallStr::from_float(new));
                Ok(new)
             }
             None => Err("WRONGTYPE"),

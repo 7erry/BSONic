@@ -6,16 +6,16 @@ import "./globals.css";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 
-const description = "Redis2Mongo is a Redis-compatible in-memory database written in Rust, with a MongoDB Atlas OP_MSG cache proxy. Explore setup guides, commands, and measured GET and SET throughput.";
+const description = "BSONic is a Redis-compatible in-memory database written in Rust, with a MongoDB Atlas OP_MSG cache proxy. Explore setup guides, commands, and measured GET and SET throughput.";
 
 export const metadata: Metadata = {
    title: {
-      default: "Redis2Mongo — Redis-compatible database and MongoDB Atlas cache proxy",
-      template: "%s | Redis2Mongo Docs",
+      default: "BSONic — Redis-compatible database and MongoDB Atlas cache proxy",
+      template: "%s | BSONic Docs",
    },
    description,
    keywords: [
-      "Redis2Mongo",
+      "BSONic",
       "Redis alternative",
       "Redis compatible",
       "Rust key-value store",
@@ -43,22 +43,22 @@ export const metadata: Metadata = {
    },
    openGraph: {
       type: "website",
-      siteName: "Redis2Mongo",
-      title: "Redis2Mongo — Redis-compatible database and MongoDB Atlas cache proxy",
+      siteName: "BSONic",
+      title: "BSONic — Redis-compatible database and MongoDB Atlas cache proxy",
       description,
       images: [
          {
             url: "/logo.png",
             width: 512,
             height: 512,
-            alt: "Redis2Mongo Logo",
+            alt: "BSONic Logo",
          },
       ],
       locale: "en_US",
    },
    twitter: {
       card: "summary_large_image",
-      title: "Redis2Mongo — Redis-compatible database and MongoDB Atlas cache proxy",
+      title: "BSONic — Redis-compatible database and MongoDB Atlas cache proxy",
       description,
       images: ["/logo.png"],
    },

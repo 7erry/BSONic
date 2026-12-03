@@ -351,7 +351,7 @@ pub fn open(store: &Store, dir: &Path, fsync: Fsync) -> io::Result<usize> {
    }
    if fsync == Fsync::EverySec {
       std::thread::Builder::new()
-         .name("redis2mongo-aof".into())
+         .name("bsonic-aof".into())
          .spawn(|| {
             loop {
                std::thread::sleep(Duration::from_secs(1));

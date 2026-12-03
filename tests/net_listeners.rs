@@ -2,9 +2,9 @@ use std::io::{BufRead, BufReader, Write};
 use std::sync::Arc;
 use std::time::Duration;
 
-use redis2mongo::pubsub::PubSub;
-use redis2mongo::storage::store::Store;
-use redis2mongo::worker::run_worker;
+use bsonic::pubsub::PubSub;
+use bsonic::storage::store::Store;
+use bsonic::worker::run_worker;
 
 #[test]
 fn test_tcp_listener_end_to_end() {
@@ -68,7 +68,7 @@ fn test_tcp_listener_end_to_end() {
 #[cfg(feature = "unix-sockets")]
 fn test_unix_listener_end_to_end() {
    let sock_path = format!(
-      "/tmp/redis2mongo_test_{}_{}.sock",
+      "/tmp/bsonic_test_{}_{}.sock",
       std::process::id(),
       std::time::SystemTime::now()
          .duration_since(std::time::UNIX_EPOCH)
@@ -138,7 +138,7 @@ fn test_unix_listener_end_to_end() {
 #[cfg(feature = "unix-sockets")]
 fn test_unix_listener_multi_worker() {
    let sock_path = format!(
-      "/tmp/redis2mongo_multi_test_{}_{}.sock",
+      "/tmp/bsonic_multi_test_{}_{}.sock",
       std::process::id(),
       std::time::SystemTime::now()
          .duration_since(std::time::UNIX_EPOCH)

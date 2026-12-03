@@ -49,14 +49,14 @@ The concurrency model was redesigned from clone+CAS to zero-clone in-place mutat
 
 ## Authentication
 
-- New `REDIS2MONGO_AUTH` env var — set a password, clients must AUTH before any command
+- New `BSONIC_AUTH` env var — set a password, clients must AUTH before any command
 - Zero overhead when disabled (single predicted-not-taken branch)
 - Constant-time password comparison (timing attack resistant)
 
 ## Configuration
 
-- New `REDIS2MONGO_BIND` env var — bind to specific address (default 0.0.0.0)
-- New `REDIS2MONGO_AUTH` env var — password protection
+- New `BSONIC_BIND` env var — bind to specific address (default 0.0.0.0)
+- New `BSONIC_AUTH` env var — password protection
 
 ## Bug Fixes
 

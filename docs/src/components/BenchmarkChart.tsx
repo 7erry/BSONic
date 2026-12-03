@@ -13,7 +13,7 @@ interface Bar {
 // Stable per-engine colors so a given engine keeps its hue across every chart,
 // regardless of the order bars are sorted in.
 const ENGINE_COLORS: Record<string, string> = {
-   Redis2Mongo: "var(--primary)",
+   BSONic: "var(--primary)",
    "Redis Cluster": "var(--accent-red)",
    DragonflyDB: "var(--accent-purple)",
    "DiceDB (1 node)": "var(--accent-yellow)",
@@ -39,7 +39,7 @@ const CHARTS: Record<string, Chart> = {
       title: "SET throughput · pipeline 100",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 39.62, detail: "39.62M" },
+         { label: "BSONic", value: 39.62, detail: "39.62M" },
          { label: "Redis Cluster", value: 7.56, detail: "7.56M" },
          { label: "DragonflyDB", value: 4.16, detail: "4.16M" },
          { label: "DiceDB (1 node)", value: 1.62, detail: "1.62M" },
@@ -49,7 +49,7 @@ const CHARTS: Record<string, Chart> = {
       title: "GET throughput · pipeline 100",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 53.38, detail: "53.38M" },
+         { label: "BSONic", value: 53.38, detail: "53.38M" },
          { label: "Redis Cluster", value: 11.29, detail: "11.29M" },
          { label: "DragonflyDB", value: 4.09, detail: "4.09M" },
          { label: "DiceDB (1 node)", value: 1.88, detail: "1.88M" },
@@ -59,7 +59,7 @@ const CHARTS: Record<string, Chart> = {
       title: "Pipeline-64 SET · empty → 1M keys",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 15.41, detail: "15.41M" },
+         { label: "BSONic", value: 15.41, detail: "15.41M" },
          { label: "Redis Cluster", value: 5.75, detail: "5.75M" },
          { label: "DragonflyDB", value: 4.09, detail: "4.09M" },
          { label: "DiceDB (1 node)", value: 0.766, detail: "766K" },
@@ -69,7 +69,7 @@ const CHARTS: Record<string, Chart> = {
       title: "Pub/Sub delivery throughput",
       unit: "M msg/sec",
       bars: [
-         { label: "Redis2Mongo", value: 113.98, detail: "113.98M" },
+         { label: "BSONic", value: 113.98, detail: "113.98M" },
          { label: "DragonflyDB", value: 15.43, detail: "15.43M" },
          { label: "DiceDB (1 node)", value: 8.39, detail: "8.39M" },
          { label: "Redis Cluster", value: 7.35, detail: "7.35M" },
@@ -79,19 +79,19 @@ const CHARTS: Record<string, Chart> = {
       title: "Pub/Sub publish throughput",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 2.29, detail: "2.29M" },
+         { label: "BSONic", value: 2.29, detail: "2.29M" },
          { label: "DragonflyDB", value: 0.3155, detail: "315.5K" },
          { label: "DiceDB (1 node)", value: 0.1678, detail: "167.8K" },
          { label: "Redis Cluster", value: 0.1471, detail: "147.1K" },
       ],
    },
 
-   // ── Mixed / real-world workloads: Redis2Mongo vs Redis Cluster vs DragonflyDB ──
+   // ── Mixed / real-world workloads: BSONic vs Redis Cluster vs DragonflyDB ──
    mixed: {
       title: "Mixed SET/GET (50/50)",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 45.87, detail: "45.87M" },
+         { label: "BSONic", value: 45.87, detail: "45.87M" },
          { label: "Redis Cluster", value: 7.24, detail: "7.24M" },
          { label: "DragonflyDB", value: 5.15, detail: "5.15M" },
       ],
@@ -100,7 +100,7 @@ const CHARTS: Record<string, Chart> = {
       title: "INCR · atomic counters",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 108.56, detail: "108.56M" },
+         { label: "BSONic", value: 108.56, detail: "108.56M" },
          { label: "DragonflyDB", value: 6.84, detail: "6.84M" },
          { label: "Redis Cluster", value: 6.32, detail: "6.32M" },
       ],
@@ -109,7 +109,7 @@ const CHARTS: Record<string, Chart> = {
       title: "HSET/HGET · sessions",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 44.44, detail: "44.44M" },
+         { label: "BSONic", value: 44.44, detail: "44.44M" },
          { label: "Redis Cluster", value: 7.95, detail: "7.95M" },
          { label: "DragonflyDB", value: 5.81, detail: "5.81M" },
       ],
@@ -118,7 +118,7 @@ const CHARTS: Record<string, Chart> = {
       title: "LPUSH/RPOP · queue",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 66.93, detail: "66.93M" },
+         { label: "BSONic", value: 66.93, detail: "66.93M" },
          { label: "Redis Cluster", value: 7.19, detail: "7.19M" },
          { label: "DragonflyDB", value: 6.23, detail: "6.23M" },
       ],
@@ -127,7 +127,7 @@ const CHARTS: Record<string, Chart> = {
       title: "SADD · per-client sets",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 40.38, detail: "40.38M" },
+         { label: "BSONic", value: 40.38, detail: "40.38M" },
          { label: "Redis Cluster", value: 6.34, detail: "6.34M" },
          { label: "DragonflyDB", value: 5.0, detail: "5.00M" },
       ],
@@ -136,7 +136,7 @@ const CHARTS: Record<string, Chart> = {
       title: "ZADD · per-client zsets",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 17.83, detail: "17.83M" },
+         { label: "BSONic", value: 17.83, detail: "17.83M" },
          { label: "Redis Cluster", value: 4.55, detail: "4.55M" },
          { label: "DragonflyDB", value: 4.36, detail: "4.36M" },
       ],
@@ -145,7 +145,7 @@ const CHARTS: Record<string, Chart> = {
       title: "JSON.GET/SET · documents",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 26.21, detail: "26.21M" },
+         { label: "BSONic", value: 26.21, detail: "26.21M" },
          { label: "Redis Cluster", value: 3.38, detail: "3.38M" },
          { label: "DragonflyDB", value: 0.1515, detail: "151.5K" },
       ],
@@ -154,7 +154,7 @@ const CHARTS: Record<string, Chart> = {
       title: "SET+EXPIRE · cache TTL",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 15.14, detail: "15.14M" },
+         { label: "BSONic", value: 15.14, detail: "15.14M" },
          { label: "Redis Cluster", value: 2.64, detail: "2.64M" },
          { label: "DragonflyDB", value: 2.41, detail: "2.41M" },
       ],
@@ -163,7 +163,7 @@ const CHARTS: Record<string, Chart> = {
       title: "Hot Key · 1 key, contention",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 37.68, detail: "37.68M" },
+         { label: "BSONic", value: 37.68, detail: "37.68M" },
          { label: "DragonflyDB", value: 2.15, detail: "2.15M" },
          { label: "Redis Cluster", value: 2.03, detail: "2.03M" },
       ],
@@ -172,7 +172,7 @@ const CHARTS: Record<string, Chart> = {
       title: "Producer/Consumer · 50+50",
       unit: "M ops/sec",
       bars: [
-         { label: "Redis2Mongo", value: 40.61, detail: "40.61M" },
+         { label: "BSONic", value: 40.61, detail: "40.61M" },
          { label: "DragonflyDB", value: 1.75, detail: "1.75M" },
          { label: "Redis Cluster", value: 0.9813, detail: "981.3K" },
       ],
@@ -185,7 +185,7 @@ const CHARTS: Record<string, Chart> = {
       lowerIsBetter: true,
       bars: [
          { label: "DragonflyDB", value: 235.8, detail: "235.80 MB" },
-         { label: "Redis2Mongo", value: 294.19, detail: "294.19 MB" },
+         { label: "BSONic", value: 294.19, detail: "294.19 MB" },
          { label: "Redis Cluster", value: 767.63, detail: "767.63 MB" },
       ],
    },
@@ -194,7 +194,7 @@ const CHARTS: Record<string, Chart> = {
       unit: "% of one core",
       lowerIsBetter: true,
       bars: [
-         { label: "Redis2Mongo", value: 42.5, detail: "42.5%" },
+         { label: "BSONic", value: 42.5, detail: "42.5%" },
          { label: "Redis Cluster", value: 125.2, detail: "125.2%" },
          { label: "DragonflyDB", value: 430.6, detail: "430.6%" },
       ],

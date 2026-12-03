@@ -1,7 +1,7 @@
-use redis2mongo::handler::Conn;
-use redis2mongo::handler::net::Stream;
-use redis2mongo::pubsub::PubSub;
-use redis2mongo::storage::store::Store;
+use bsonic::handler::Conn;
+use bsonic::handler::net::Stream;
+use bsonic::pubsub::PubSub;
+use bsonic::storage::store::Store;
 use mio::{Poll, Token, Waker};
 use std::sync::Arc;
 
@@ -15,7 +15,7 @@ fn test_deadlock_eval_blpop() {
    client.set_nonblocking(true).unwrap();
 
    let poll = Poll::new().unwrap();
-   let notifier = redis2mongo::pubsub::WorkerNotifier::new(
+   let notifier = bsonic::pubsub::WorkerNotifier::new(
       Arc::new(Waker::new(poll.registry(), Token(usize::MAX)).unwrap()),
       0,
    );

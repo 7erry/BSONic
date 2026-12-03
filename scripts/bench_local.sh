@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Start a throwaway Redis2Mongo, run the Go bench against it, stop the server.
+# Start a throwaway BSONic, run the Go bench against it, stop the server.
 #   scripts/bench_local.sh [bench args...]        e.g. -m lat -rate 500000
-# Env: REDIS2MONGO_BIN (default target/release/redis2mongo), REDIS2MONGO_PORT (default: a free port), REDIS2MONGO_WORKERS, BENCH_BIN.
+# Env: BSONIC_BIN (default target/release/bsonic), BSONIC_PORT (default: a free port), BSONIC_WORKERS, BENCH_BIN.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-bin="${REDIS2MONGO_BIN:-${CARGO_TARGET_DIR:-$root/target}/release/redis2mongo}"
+bin="${BSONIC_BIN:-${CARGO_TARGET_DIR:-$root/target}/release/bsonic}"
 work="$(mktemp -d)"
 pid=""
 cleanup() {
@@ -18,8 +18,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-port="${REDIS2MONGO_PORT:-$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}"
-MIMALLOC_ALLOW_THP=0 MIMALLOC_ABANDONED_PAGE_PURGE=1 MIMALLOC_PURGE_DECOMMITS=1 MIMALLOC_ARENA_RESERVE=0 MIMALLOC_ARENA_EAGER_COMMIT=0 REDIS2MONGO_PORT="$port" REDIS2MONGO_RDB_PATH="$work/bench.rdb" "$bin" >"$work/server.log" 2>&1 &
+port="${BSONIC_PORT:-$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}"
+MIMALLOC_ALLOW_THP=0 MIMALLOC_ABANDONED_PAGE_PURGE=1 MIMALLOC_PURGE_DECOMMITS=1 MIMALLOC_ARENA_RESERVE=0 MIMALLOC_ARENA_EAGER_COMMIT=0 BSONIC_PORT="$port" BSONIC_RDB_PATH="$work/bench.rdb" "$bin" >"$work/server.log" 2>&1 &
 pid=$!
 ready=0
 for _ in $(seq 1 100); do

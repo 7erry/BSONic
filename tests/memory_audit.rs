@@ -1,6 +1,6 @@
-use redis2mongo::storage::store::{Store, rss_bytes};
-use redis2mongo::storage::value::{
-   Redis2Mongo, HashInner, JsonValue, ListInner, SetInner, SmallStr, StoreValue, ZEntry, ZSetData,
+use bsonic::storage::store::{Store, rss_bytes};
+use bsonic::storage::value::{
+   BSONic, HashInner, JsonValue, ListInner, SetInner, SmallStr, StoreValue, ZEntry, ZSetData,
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::mem;
@@ -67,11 +67,11 @@ fn audit_struct_sizes() {
       mem::size_of::<SmallStr>()
    );
    println!(
-      "    Redis2Mongo enum         = {:>3} bytes  (disc + largest variant SmallStr=24)",
-      mem::size_of::<Redis2Mongo>()
+      "    BSONic enum         = {:>3} bytes  (disc + largest variant SmallStr=24)",
+      mem::size_of::<BSONic>()
    );
    println!(
-      "    StoreValue          = {:>3} bytes  (Redis2Mongo + expires_ms:u64)",
+      "    StoreValue          = {:>3} bytes  (BSONic + expires_ms:u64)",
       mem::size_of::<StoreValue>()
    );
 
@@ -270,7 +270,7 @@ fn audit_zset_members() {
             let _ = store.zadd(
                &key,
                &[(score, ms.as_str())],
-               redis2mongo::storage::zset::ZAddOptions::default(),
+               bsonic::storage::zset::ZAddOptions::default(),
             );
          }
       }
@@ -299,7 +299,7 @@ fn audit_small_zsets() {
          let _ = store.zadd(
             &key,
             &[(1.0, "m1"), (2.0, "m2")],
-            redis2mongo::storage::zset::ZAddOptions::default(),
+            bsonic::storage::zset::ZAddOptions::default(),
          );
       }
    });
@@ -398,7 +398,7 @@ fn audit_full_breakdown() {
    println!("  to get precise per-unit RSS measurements, then multiply by counts above.");
    println!();
    println!("  ┌────┬──────────────────────────────────────────┬─────────┬─────────┬─────────┐");
-   println!("  │ #  │ LOSS PATH                                 │ REDIS2MONGO  │ REDIS   │  DELTA  │");
+   println!("  │ #  │ LOSS PATH                                 │ BSONIC  │ REDIS   │  DELTA  │");
    println!("  ├────┼──────────────────────────────────────────┼─────────┼─────────┼─────────┤");
    println!("  │ 1  │ Entry box 80B vs dictEntry+robj ~40B      │  ~240MB │ ~120MB  │ ~70 MB  │");
    println!("  │    │ 3M keys × 80B (hash+CompactKey+mlock+seq  │         │         │         │");
@@ -443,7 +443,7 @@ fn audit_full_breakdown() {
    println!();
    println!("  3. [Saves ~16 MB] Move expires_ms out of StoreValue into side table");
    println!("     - Store another CustomMap<CompactKey, u64> for TTLs (already lock-free!)");
-   println!("     - Redis2Mongo enum 32→24, StoreValue 40→32, Entry 80→72 (saves 8B × all keys)");
+   println!("     - BSONic enum 32→24, StoreValue 40→32, Entry 80→72 (saves 8B × all keys)");
    println!("     - Non-TTL keys pay 0 bytes (like Redis expires dict)");
    println!();
    println!("  4. [Saves ~8 MB] ZEntry.member: String → SmallStr");

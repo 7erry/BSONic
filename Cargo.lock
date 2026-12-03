@@ -164,6 +164,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "bsonic"
+version = "0.6.2"
+dependencies = [
+ "arc-swap",
+ "bsonic-dbcache",
+ "bytemuck",
+ "crossbeam-queue",
+ "crossbeam-utils",
+ "customhash",
+ "foldhash",
+ "fyro-vector",
+ "io-uring",
+ "libc",
+ "loom",
+ "memchr",
+ "mio",
+ "mlua",
+ "num_cpus",
+ "parking_lot",
+ "pprof",
+ "rust-zmalloc",
+ "ryu",
+ "serde_json",
+ "sha1",
+ "smallvec",
+ "socket2",
+]
+
+[[package]]
+name = "bsonic-dbcache"
+version = "0.6.2"
+dependencies = [
+ "base64 0.23.1",
+ "bson",
+ "getrandom 0.4.3",
+ "hmac",
+ "mongodb",
+ "pbkdf2",
+ "sha2",
+]
+
+[[package]]
 name = "bstr"
 version = "1.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1646,48 +1688,6 @@ name = "rand_core"
 version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
-
-[[package]]
-name = "redis2mongo"
-version = "0.6.1"
-dependencies = [
- "arc-swap",
- "bytemuck",
- "crossbeam-queue",
- "crossbeam-utils",
- "customhash",
- "foldhash",
- "fyro-vector",
- "io-uring",
- "libc",
- "loom",
- "memchr",
- "mio",
- "mlua",
- "num_cpus",
- "parking_lot",
- "pprof",
- "redis2mongo-dbcache",
- "rust-zmalloc",
- "ryu",
- "serde_json",
- "sha1",
- "smallvec",
- "socket2",
-]
-
-[[package]]
-name = "redis2mongo-dbcache"
-version = "0.6.1"
-dependencies = [
- "base64 0.23.1",
- "bson",
- "getrandom 0.4.3",
- "hmac",
- "mongodb",
- "pbkdf2",
- "sha2",
-]
 
 [[package]]
 name = "redox_syscall"
