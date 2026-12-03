@@ -1,7 +1,7 @@
 mod common;
+use bsonic::storage::value::StoreValue;
 use common::*;
 use foldhash::{HashMap, HashMapExt};
-use bsonic::storage::value::StoreValue;
 
 // SET / GET
 

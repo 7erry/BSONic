@@ -1,6 +1,6 @@
 mod common;
-use common::*;
 use bsonic::storage::zset::{ZAddOptions, ZAggregate};
+use common::*;
 
 fn zadd_simple(s: &bsonic::storage::store::Store, key: &str, members: &[(f64, &str)]) {
    s.zadd(key, members, ZAddOptions::default()).unwrap();

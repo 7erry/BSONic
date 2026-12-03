@@ -11,24 +11,27 @@ const PREFIX: &str = "bsonic_test_";
 
 #[test]
 fn redis_cli_types_round_trip_through_atlas() {
-   let upstream = std::env::var("BSONIC_DB_UPSTREAM")
-      .expect("BSONIC_DB_UPSTREAM must be a mongodb URI");
-   assert!(
-      upstream.starts_with("mongodb://") || upstream.starts_with("mongodb+srv://"),
-      "BSONIC_DB_UPSTREAM must be a mongodb URI"
-   );
+   let Some(upstream) = atlas_upstream() else {
+      return;
+   };
    let version = Command::new(REDIS_CLI)
       .arg("--version")
       .output()
       .expect("redis-cli at /opt/homebrew/bin/redis-cli");
    let version = String::from_utf8_lossy(&version.stdout);
-   assert!(version.contains("8.12"), "expected Redis 8.12 redis-cli, got {version}");
+   assert!(
+      version.contains("8.12"),
+      "expected Redis 8.12 redis-cli, got {version}"
+   );
 
    let port = 18000 + (std::process::id() % 2000) as u16;
    let mut child = spawn_server(port, &upstream, true);
    if !wait_ping(port, Duration::from_secs(20)) {
       let _ = child.kill();
-      panic!("bsonic did not answer PING: {:?}", child.wait_with_output().ok());
+      panic!(
+         "bsonic did not answer PING: {:?}",
+         child.wait_with_output().ok()
+      );
    }
 
    let stamp = std::process::id();
@@ -55,8 +58,9 @@ fn redis_cli_types_round_trip_through_atlas() {
 
 #[test]
 fn db_upstream_flag_mirrors_without_env() {
-   let upstream = std::env::var("BSONIC_DB_UPSTREAM")
-      .expect("BSONIC_DB_UPSTREAM must be a mongodb URI");
+   let Some(upstream) = atlas_upstream() else {
+      return;
+   };
    let port = 21000 + (std::process::id() % 2000) as u16;
    let mut child = spawn_server(port, &upstream, false);
    if !wait_ping(port, Duration::from_secs(20)) {
@@ -77,6 +81,18 @@ fn db_upstream_flag_mirrors_without_env() {
    if let Err(err) = result {
       std::panic::resume_unwind(err);
    }
+}
+
+fn atlas_upstream() -> Option<String> {
+   let Ok(upstream) = std::env::var("BSONIC_DB_UPSTREAM") else {
+      eprintln!("skipping: BSONIC_DB_UPSTREAM is unset");
+      return None;
+   };
+   assert!(
+      upstream.starts_with("mongodb://") || upstream.starts_with("mongodb+srv://"),
+      "BSONIC_DB_UPSTREAM must be a mongodb URI"
+   );
+   Some(upstream)
 }
 
 fn check_string_miss(port: u16, key: &str) {
@@ -206,9 +222,13 @@ fn check_sets(port: u16, key: &str) {
    redis(port, &["SMOVE", key, &other, "m"]);
    assert!(atlas("set", &other).contains("\"m\""));
    let stored = redis(port, &["SUNIONSTORE", &dest, key, &other]);
-   let found = atlas_kv::find_payload("bsonic", &format!("{PREFIX}set"), &dest).ok().flatten();
+   let found = atlas_kv::find_payload("bsonic", &format!("{PREFIX}set"), &dest)
+      .ok()
+      .flatten();
    assert!(
-      found.as_ref().is_some_and(|(_, payload)| payload.contains("\"n\"")),
+      found
+         .as_ref()
+         .is_some_and(|(_, payload)| payload.contains("\"n\"")),
       "sunionstore reply {stored:?} atlas {found:?}"
    );
    redis(port, &["SINTERSTORE", &dest, key, &other]);
@@ -304,7 +324,10 @@ fn check_hll(port: u16, key: &str) {
    assert!(redis(port, &["PFCOUNT", key]).contains('1'));
    assert!(atlas("hll", key).contains("484c4c01"));
    redis(port, &["PFMERGE", &dest, key, &other]);
-   assert!(redis(port, &["PFCOUNT", &dest]).contains('2') || redis(port, &["PFCOUNT", &dest]).contains('1'));
+   assert!(
+      redis(port, &["PFCOUNT", &dest]).contains('2')
+         || redis(port, &["PFCOUNT", &dest]).contains('1')
+   );
    assert!(atlas("hll", &dest).contains("484c4c01"));
    cleanup(port, "hll", key);
    cleanup(port, "hll", &other);
@@ -319,24 +342,76 @@ fn check_geo(port: u16, key: &str) {
    assert!(atlas("geo", key).contains("Palermo"));
    assert!(redis(port, &["GEODIST", key, "Palermo", "Catania", "km"]).contains('.'));
    let _ = redis(port, &["GEOHASH", key, "Palermo"]);
-   assert!(redis(port, &["GEOSEARCH", key, "FROMMEMBER", "Palermo", "BYRADIUS", "200", "km"]).contains("Catania")
-      || redis(port, &["GEOSEARCH", key, "FROMMEMBER", "Palermo", "BYRADIUS", "200", "km"]).contains("Palermo"));
-   redis(port, &["GEOSEARCHSTORE", &dest, key, "FROMMEMBER", "Palermo", "BYRADIUS", "200", "km"]);
+   assert!(
+      redis(
+         port,
+         &[
+            "GEOSEARCH",
+            key,
+            "FROMMEMBER",
+            "Palermo",
+            "BYRADIUS",
+            "200",
+            "km"
+         ]
+      )
+      .contains("Catania")
+         || redis(
+            port,
+            &[
+               "GEOSEARCH",
+               key,
+               "FROMMEMBER",
+               "Palermo",
+               "BYRADIUS",
+               "200",
+               "km"
+            ]
+         )
+         .contains("Palermo")
+   );
+   redis(
+      port,
+      &[
+         "GEOSEARCHSTORE",
+         &dest,
+         key,
+         "FROMMEMBER",
+         "Palermo",
+         "BYRADIUS",
+         "200",
+         "km",
+      ],
+   );
    assert!(atlas("geo", &dest).contains("Palermo") || atlas("geo", &dest).contains("points"));
    cleanup(port, "geo", key);
    cleanup(port, "geo", &dest);
 }
 
 fn check_json(port: u16, key: &str) {
-   redis(port, &["JSON.SET", key, "$", "{\"a\":1,\"b\":\"x\",\"ok\":true,\"arr\":[1]}"]);
+   redis(
+      port,
+      &[
+         "JSON.SET",
+         key,
+         "$",
+         "{\"a\":1,\"b\":\"x\",\"ok\":true,\"arr\":[1]}",
+      ],
+   );
    let got = redis(port, &["JSON.GET", key]);
    assert!(got.contains('1'), "{got}");
    assert!(atlas("json", key).contains("\"a\":1"));
-   assert!(redis(port, &["JSON.TYPE", key]).contains("object") || redis(port, &["JSON.TYPE", key]).contains("OBJECT"));
+   assert!(
+      redis(port, &["JSON.TYPE", key]).contains("object")
+         || redis(port, &["JSON.TYPE", key]).contains("OBJECT")
+   );
    redis(port, &["JSON.NUMINCRBY", key, "$.a", "1"]);
    redis(port, &["JSON.NUMMULTBY", key, "$.a", "2"]);
    redis(port, &["JSON.STRAPPEND", key, "$.b", "\"y\""]);
-   assert!(redis(port, &["JSON.STRLEN", key, "$.b"]).contains('2') || redis(port, &["JSON.GET", key]).contains('y'));
+   assert!(
+      redis(port, &["JSON.STRLEN", key, "$.b"]).contains('2')
+         || redis(port, &["JSON.GET", key]).contains('y')
+   );
    redis(port, &["JSON.ARRAPPEND", key, "$.arr", "2"]);
    redis(port, &["JSON.ARRINSERT", key, "$.arr", "0", "0"]);
    let _ = redis(port, &["JSON.ARRLEN", key, "$.arr"]);
@@ -353,7 +428,10 @@ fn check_json(port: u16, key: &str) {
    redis(port, &["JSON.DEL", key, "$.b"]);
    redis(port, &["JSON.SET", key, "$", "{\"c\":1}"]);
    redis(port, &["JSON.FORGET", key]);
-   assert!(redis(port, &["JSON.GET", key]).contains("nil") || redis(port, &["EXISTS", key]).contains('0'));
+   assert!(
+      redis(port, &["JSON.GET", key]).contains("nil")
+         || redis(port, &["EXISTS", key]).contains('0')
+   );
    cleanup(port, "json", key);
 }
 
@@ -378,7 +456,10 @@ fn cleanup(port: u16, kind: &str, key: &str) {
 
 fn redis(port: u16, args: &[&str]) -> String {
    let mut cmd = Command::new(REDIS_CLI);
-   cmd.arg("-h").arg("127.0.0.1").arg("-p").arg(port.to_string());
+   cmd.arg("-h")
+      .arg("127.0.0.1")
+      .arg("-p")
+      .arg(port.to_string());
    for arg in args {
       cmd.arg(arg);
    }

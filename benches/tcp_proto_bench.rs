@@ -258,8 +258,7 @@ fn run_bsonic_arrival(port: u16, clients: usize, ops_per_client: usize, batch_si
 
    // Wait until all bytes have arrived into BSONic worker read buffers
    let expected = total_sent_bytes.load(Ordering::Relaxed);
-   while bsonic::handler::conn::get_raw_arrival_bytes() < expected
-      && start.elapsed().as_secs() < 10
+   while bsonic::handler::conn::get_raw_arrival_bytes() < expected && start.elapsed().as_secs() < 10
    {
       std::thread::yield_now();
    }

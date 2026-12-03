@@ -1,7 +1,7 @@
 mod common;
 
-use common::*;
 use bsonic::storage::value::StoreValue;
+use common::*;
 use std::time::{Duration, Instant};
 
 fn hset(s: &bsonic::storage::store::Store, key: &str, pairs: &[(&str, &str)]) {

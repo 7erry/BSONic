@@ -320,9 +320,7 @@ impl Config {
                   dbcache.upstream_addr = Some(uri.clone());
                   bsonic_dbcache::atlas_kv::install_cli_upstream(uri);
                } else {
-                  eprintln!(
-                     "bsonic: --db-upstream only accepts mongodb:// or mongodb+srv:// URIs"
-                  );
+                  eprintln!("bsonic: --db-upstream only accepts mongodb:// or mongodb+srv:// URIs");
                }
                i += 1;
             }

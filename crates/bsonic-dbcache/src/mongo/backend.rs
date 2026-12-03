@@ -44,10 +44,9 @@ impl MongoBackend for MemoryBackend {
       let mut out: Vec<Document> = guard
          .get(ns)
          .map(|rows| {
-            rows.iter()
-               .filter(|row| {
-                  query.filter.iter().all(|(k, v)| row.get(k) == Some(v))
-               })
+            rows
+               .iter()
+               .filter(|row| query.filter.iter().all(|(k, v)| row.get(k) == Some(v)))
                .cloned()
                .collect()
          })
@@ -67,7 +66,9 @@ impl MongoBackend for MemoryBackend {
          for row in &mut out {
             let include: Vec<String> = proj
                .iter()
-               .filter(|(k, v)| *k != "_id" && matches!(v, Bson::Int32(1) | Bson::Int64(1) | Bson::Boolean(true)))
+               .filter(|(k, v)| {
+                  *k != "_id" && matches!(v, Bson::Int32(1) | Bson::Int64(1) | Bson::Boolean(true))
+               })
                .map(|(k, _)| k.clone())
                .collect();
             if !include.is_empty() {
@@ -263,10 +264,7 @@ impl MongoBackend for AtlasBackend {
             let result = collection.delete_one(q).run().map_err(|e| e.to_string())?;
             n += result.deleted_count;
          } else {
-            let result = collection
-               .delete_many(q)
-               .run()
-               .map_err(|e| e.to_string())?;
+            let result = collection.delete_many(q).run().map_err(|e| e.to_string())?;
             n += result.deleted_count;
          }
       }
@@ -287,14 +285,22 @@ fn apply_atlas_update(
          .upsert(upsert)
          .run()
          .map_err(|e| e.to_string())?;
-      Ok((result.matched_count, result.modified_count, result.upserted_id))
+      Ok((
+         result.matched_count,
+         result.modified_count,
+         result.upserted_id,
+      ))
    } else {
       let result = collection
          .update_one(filter, update)
          .upsert(upsert)
          .run()
          .map_err(|e| e.to_string())?;
-      Ok((result.matched_count, result.modified_count, result.upserted_id))
+      Ok((
+         result.matched_count,
+         result.modified_count,
+         result.upserted_id,
+      ))
    }
 }
 

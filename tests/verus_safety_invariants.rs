@@ -1,4 +1,3 @@
-use customhash::{CompactKey, CustomMap};
 use bsonic::cluster::hash_slot;
 use bsonic::storage::bitmap::count_ones_fast;
 use bsonic::storage::blocking::{BlockRegistry, Waiter, Wake};
@@ -8,6 +7,7 @@ use bsonic::storage::value::QuickList;
 use bsonic::storage::value::{SmallStr, StoreValue};
 use bsonic::utils::resp::format_bulk_header;
 use bsonic_dbcache::DbCacheManager;
+use customhash::{CompactKey, CustomMap};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier};
 use std::thread;

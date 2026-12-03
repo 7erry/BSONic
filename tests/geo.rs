@@ -1,6 +1,6 @@
 mod common;
-use common::*;
 use bsonic::storage::geo::{GeoCenter, GeoSearchQuery, GeoShape, GeoUnit};
+use common::*;
 
 #[test]
 fn geoadd_creates_key() {

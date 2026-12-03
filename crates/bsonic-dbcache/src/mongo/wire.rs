@@ -99,7 +99,10 @@ fn parse_sections(payload: &[u8]) -> io::Result<Document> {
          while i + 4 <= section_end {
             let doc_len = i32::from_le_bytes(payload[i..i + 4].try_into().unwrap()) as usize;
             if doc_len < 5 || i + doc_len > section_end {
-               return Err(io::Error::new(io::ErrorKind::InvalidData, "bad sequence doc"));
+               return Err(io::Error::new(
+                  io::ErrorKind::InvalidData,
+                  "bad sequence doc",
+               ));
             }
             docs.push(
                from_slice::<Document>(&payload[i..i + doc_len])
@@ -133,8 +136,12 @@ mod tests {
    #[test]
    fn round_trip_and_document_sequence() {
       let mut raw = Vec::new();
-      write_op_msg(&mut raw, 7, &doc! { "find": "orders", "filter": { "a": 1 }, "$db": "app" })
-         .unwrap();
+      write_op_msg(
+         &mut raw,
+         7,
+         &doc! { "find": "orders", "filter": { "a": 1 }, "$db": "app" },
+      )
+      .unwrap();
       let (id, doc) = read_op_msg(&mut Cursor::new(&raw)).unwrap();
       assert_eq!(id, 7);
       assert_eq!(doc.get_str("find").unwrap(), "orders");

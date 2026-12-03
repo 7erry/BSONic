@@ -41,7 +41,9 @@ fn kind_of(command: &[u8]) -> &'static str {
       "bitmap"
    } else if command.eq_ignore_ascii_case(b"PFADD") || command.eq_ignore_ascii_case(b"PFMERGE") {
       "hll"
-   } else if command.eq_ignore_ascii_case(b"GEOADD") || command.eq_ignore_ascii_case(b"GEOSEARCHSTORE") {
+   } else if command.eq_ignore_ascii_case(b"GEOADD")
+      || command.eq_ignore_ascii_case(b"GEOSEARCHSTORE")
+   {
       "geo"
    } else if command.eq_ignore_ascii_case(b"JSON.SET")
       || command.eq_ignore_ascii_case(b"JSON.DEL")
@@ -172,9 +174,7 @@ fn encode(value: &BSONic, hinted: &str) -> (String, String) {
       BSONic::Set(set) => {
          let members: Vec<String> = set
             .iter()
-            .map(|member| {
-               String::from_utf8_lossy(member.to_small_str().as_bytes()).into_owned()
-            })
+            .map(|member| String::from_utf8_lossy(member.to_small_str().as_bytes()).into_owned())
             .collect();
          ("set", json!({ "members": members }))
       }
@@ -217,7 +217,8 @@ fn encode(value: &BSONic, hinted: &str) -> (String, String) {
          ("stream", json!({ "entries": entries }))
       }
       BSONic::Json(text) => {
-         let parsed = serde_json::from_str::<Value>(text).unwrap_or(Value::String(text.to_string()));
+         let parsed =
+            serde_json::from_str::<Value>(text).unwrap_or(Value::String(text.to_string()));
          ("json", json!({ "json": parsed }))
       }
    };
@@ -231,7 +232,10 @@ mod tests {
 
    #[test]
    fn string_payload_value_field() {
-      assert_eq!(string_from_payload(r#"{"value":"world"}"#).as_deref(), Some("world"));
+      assert_eq!(
+         string_from_payload(r#"{"value":"world"}"#).as_deref(),
+         Some("world")
+      );
       assert_eq!(string_from_payload(r#"{"bytes_hex":"00"}"#), None);
    }
 }

@@ -1,6 +1,6 @@
 mod common;
-use common::*;
 use bsonic::storage::bitmap::BitOp;
+use common::*;
 
 #[test]
 fn setbit_creates_key() {

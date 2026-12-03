@@ -102,7 +102,11 @@ pub fn find_string_payload(key: &str) -> Result<Option<String>, String> {
 }
 
 /// Returns `(type, payload)` for a document this process wrote.
-pub fn find_payload(database: &str, collection: &str, key: &str) -> Result<Option<(String, String)>, String> {
+pub fn find_payload(
+   database: &str,
+   collection: &str,
+   key: &str,
+) -> Result<Option<(String, String)>, String> {
    let found = client()?
       .database(database)
       .collection::<Document>(collection)

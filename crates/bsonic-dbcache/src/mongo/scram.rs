@@ -75,7 +75,10 @@ impl ScramServer {
          .parse()
          .map_err(|_| "iters")?;
       let salt = STANDARD.decode(salt_b64).map_err(|_| "salt")?;
-      let auth_message = format!("{},{},{}", self.client_first_bare, self.server_first, without);
+      let auth_message = format!(
+         "{},{},{}",
+         self.client_first_bare, self.server_first, without
+      );
       let (client_key, server_key) = keys(self.password.as_bytes(), &salt, iters);
       let stored = Sha256::digest(&client_key);
       let client_sig = hmac(stored.as_slice(), auth_message.as_bytes());
@@ -119,7 +122,8 @@ mod tests {
       let salt = STANDARD.decode("W22ZaJ0SNY7soEsUEjb6gQ==").unwrap();
       let (client_key, _) = keys(password, &salt, 4096);
       let bare = "n=user,r=rOprNGfwEbeRWgbNEkqO";
-      let server = "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096";
+      let server =
+         "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096";
       let without = "c=biws,r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0";
       let auth = format!("{bare},{server},{without}");
       let stored = Sha256::digest(client_key);

@@ -36,7 +36,8 @@ impl AuthUsers {
    pub fn insert(&mut self, user: &str, password: &str) {
       let user = user.trim();
       if !user.is_empty() {
-         self.users
+         self
+            .users
             .insert(user.to_string(), password.trim().to_string());
       }
    }
@@ -114,8 +115,7 @@ impl DbCacheConfig {
 
       let upstream = var(&["BSONIC_PROXY_UPSTREAM_URL", "BSONIC_DB_UPSTREAM"]);
       let mongo = upstream.as_deref().is_some_and(is_mongo_uri);
-      let enabled =
-         mongo || flag(&["BSONIC_PROXY_ENABLED", "BSONIC_DB_PROXY"]).unwrap_or(false);
+      let enabled = mongo || flag(&["BSONIC_PROXY_ENABLED", "BSONIC_DB_PROXY"]).unwrap_or(false);
 
       let port = var(&["BSONIC_PROXY_PORT", "BSONIC_DB_PORT"])
          .and_then(|p| p.parse::<u16>().ok())

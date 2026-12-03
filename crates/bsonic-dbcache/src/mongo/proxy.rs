@@ -60,8 +60,8 @@ pub fn start_mongo_proxy(
    upstream_uri: &str,
    users: &AuthUsers,
 ) -> io::Result<JoinHandle<()>> {
-   let backend = AtlasBackend::connect(upstream_uri)
-      .map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
+   let backend =
+      AtlasBackend::connect(upstream_uri).map_err(|e| io::Error::new(io::ErrorKind::Other, e))?;
    let listener = TcpListener::bind(listen)?;
    let shared = Arc::new(Shared::new(backend, users.clone()));
    thread::Builder::new()
@@ -93,7 +93,8 @@ impl<B: MongoBackend> Shared<B> {
    }
 
    fn generation(&self, ns: &str) -> u64 {
-      self.generation
+      self
+         .generation
          .lock()
          .unwrap_or_else(|e| e.into_inner())
          .get(ns)
@@ -102,13 +103,15 @@ impl<B: MongoBackend> Shared<B> {
    }
 
    fn invalidate(&self, ns: &str) {
-      self.generation
+      self
+         .generation
          .lock()
          .unwrap_or_else(|e| e.into_inner())
          .entry(ns.to_string())
          .and_modify(|g| *g += 1)
          .or_insert(1);
-      self.cache
+      self
+         .cache
          .lock()
          .unwrap_or_else(|e| e.into_inner())
          .retain(|key, _| key.ns != ns);
@@ -150,9 +153,17 @@ fn serve_conn<B: MongoBackend + 'static>(stream: TcpStream, shared: &Shared<B>) 
    }
 }
 
-fn dispatch<B: MongoBackend>(body: &Document, shared: &Shared<B>, session: &mut Session) -> Document {
+fn dispatch<B: MongoBackend>(
+   body: &Document,
+   shared: &Shared<B>,
+   session: &mut Session,
+) -> Document {
    let name = command_name(body).unwrap_or("");
-   if !session.authed && !matches!(name, "hello" | "ismaster" | "isMaster" | "saslStart" | "saslContinue")
+   if !session.authed
+      && !matches!(
+         name,
+         "hello" | "ismaster" | "isMaster" | "saslStart" | "saslContinue"
+      )
    {
       return err("authentication required");
    }
@@ -315,7 +326,10 @@ fn write_cmd<B: MongoBackend>(body: &Document, shared: &Shared<B>, kind: WriteKi
    let result = match kind {
       WriteKind::Insert => {
          let docs = documents_field(body, "documents");
-         shared.backend.insert(&ns, docs).map(|n| doc! { "n": n as i32, "ok": 1.0 })
+         shared
+            .backend
+            .insert(&ns, docs)
+            .map(|n| doc! { "n": n as i32, "ok": 1.0 })
       }
       WriteKind::Update => {
          let updates = documents_field(body, "updates");
@@ -425,7 +439,8 @@ fn percent_decode(value: &str) -> String {
          let high = iter.next().copied();
          let low = iter.next().copied();
          if let (Some(high), Some(low)) = (high, low)
-            && let Ok(decoded) = u8::from_str_radix(std::str::from_utf8(&[high, low]).unwrap_or(""), 16)
+            && let Ok(decoded) =
+               u8::from_str_radix(std::str::from_utf8(&[high, low]).unwrap_or(""), 16)
          {
             bytes.push(decoded);
             continue;
@@ -465,11 +480,7 @@ mod tests {
       let addr = spawn_mongo_proxy(MemoryBackend::new(), &AuthUsers::default()).unwrap();
       let mut stream = TcpStream::connect(addr).unwrap();
 
-      let hello = roundtrip(
-         &mut stream,
-         1,
-         doc! { "hello": 1_i32, "$db": "admin" },
-      );
+      let hello = roundtrip(&mut stream, 1, doc! { "hello": 1_i32, "$db": "admin" });
       assert_eq!(hello.get_f64("ok").unwrap(), 1.0);
       assert_eq!(hello.get_i32("maxWireVersion").unwrap(), 21);
 
@@ -489,7 +500,11 @@ mod tests {
          3,
          doc! { "find": "items", "$db": "app", "filter": { "_id": 1_i32 } },
       );
-      let batch = found.get_document("cursor").unwrap().get_array("firstBatch").unwrap();
+      let batch = found
+         .get_document("cursor")
+         .unwrap()
+         .get_array("firstBatch")
+         .unwrap();
       assert_eq!(batch.len(), 1);
       assert_eq!(batch[0].as_document().unwrap().get_i32("n").unwrap(), 1);
 
@@ -509,7 +524,11 @@ mod tests {
          5,
          doc! { "find": "items", "$db": "app", "filter": { "_id": 1_i32 } },
       );
-      let batch = found.get_document("cursor").unwrap().get_array("firstBatch").unwrap();
+      let batch = found
+         .get_document("cursor")
+         .unwrap()
+         .get_array("firstBatch")
+         .unwrap();
       assert_eq!(batch[0].as_document().unwrap().get_i32("n").unwrap(), 2);
 
       let deleted = roundtrip(
@@ -528,7 +547,11 @@ mod tests {
          7,
          doc! { "find": "items", "$db": "app", "filter": { "_id": 1_i32 } },
       );
-      let batch = empty.get_document("cursor").unwrap().get_array("firstBatch").unwrap();
+      let batch = empty
+         .get_document("cursor")
+         .unwrap()
+         .get_array("firstBatch")
+         .unwrap();
       assert!(batch.is_empty());
    }
 }

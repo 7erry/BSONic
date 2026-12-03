@@ -1,6 +1,6 @@
 mod common;
-use common::*;
 use bsonic::storage::stream::{Trim, TrimBy};
+use common::*;
 
 #[test]
 fn xadd_creates_stream() {

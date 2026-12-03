@@ -1,6 +1,6 @@
 mod common;
-use common::*;
 use bsonic::storage::rdb;
+use common::*;
 
 fn tmp_path(name: &str) -> String {
    format!("/tmp/bsonic_test_{}.rdb", name)
