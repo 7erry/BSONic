@@ -1,23 +1,12 @@
-<p align="center">
-  <img src="./logo.png" alt="BSONic" width="512" />
-</p>
+<img src="./logo.png" alt="BSONic" width="512" />
 
-<h1 align="center">BSONic</h1>
 
-<p align="center">
-  <b>Redis-compatible in-memory database with a MongoDB Atlas wire-protocol cache proxy, written in Rust.</b>
-</p>
 
-<p align="center">
-  <i>Drop-in Redis® wire-compatible &bull; MongoDB OP_MSG cache proxy &bull; Thread-per-core</i>
-</p>
+**Redis-compatible in-memory database with a MongoDB Atlas wire-protocol cache proxy, written in Rust.**
 
-<p align="center">
-  <a href="https://github.com/7erry/BSONic/releases/latest"><img src="https://img.shields.io/github/v/release/7erry/BSONic?color=orange&label=version" alt="Latest Release"></a>
-  <a href="https://github.com/7erry/BSONic/actions/workflows/ci.yml"><img src="https://github.com/7erry/BSONic/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
-  <a href="https://github.com/7erry/BSONic/actions/workflows/verus.yml"><img src="https://github.com/7erry/BSONic/actions/workflows/verus.yml/badge.svg" alt="Verus Invariants"></a>
-  <a href="https://github.com/7erry/BSONic/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg" alt="License"></a>
-</p>
+*Drop-in Redis® wire-compatible • MongoDB OP_MSG cache proxy • Thread-per-core*
+
+![Latest Release](https://img.shields.io/github/v/release/7erry/BSONic?color=orange&label=version)![CI Status](https://github.com/7erry/BSONic/actions/workflows/ci.yml/badge.svg)![Verus Invariants](https://github.com/7erry/BSONic/actions/workflows/verus.yml/badge.svg)![License](https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg)
 
 ---
 
@@ -44,9 +33,10 @@
 Unlike traditional single-threaded architectures, BSONic uses a **thread-per-core** model with sharded lock-free hash tables (`customhash`), optimistic zero-copy seqlock reads (`SmallStr`), and epoch-based memory reclamation (EBR).
 
 In addition to standard Key-Value operations, BSONic natively integrates:
+
 - **MongoDB Atlas Cache Proxy**: Speaks MongoDB OP_MSG for `find`, `insert`, `update`, and `delete`. `find` results are cached; a write drops the cache for that collection.
 - **Vector Similarity Search**: High-performance HNSW indexing with cosine, Euclidean, and inner-product distance metrics, scalar quantization (SQ8), and hybrid filtering.
-- **Document Store**: Full JSON document querying and mutation (`JSON.*`).
+- **Document Store**: Full JSON document querying and mutation (`JSON.`*).
 - **Formal Verification**: Critical concurrency invariants and memory boundaries are mathematically verified using Verus.
 
 ---
