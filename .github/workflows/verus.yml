@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -54,7 +54,7 @@ jobs:
 
       - name: Cache Verus Toolchain
         id: cache-verus
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /home/runner/tools/verus
           key: verus-0.2026.11.02.8bf68ee-x86_64
@@ -89,7 +89,7 @@ jobs:
 
       - name: Auto-remove Trigger Label
         if: always() && github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name
-        uses: actions/github-script@v7
+        uses: actions/github-script@v8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
