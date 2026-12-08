@@ -12,6 +12,7 @@ members = [
     "crates/rust-zmalloc",
     "crates/fyro-vector",
     "crates/bsonic-dbcache",
+    "crates/bsonic-mcp",
 ]
 default-members = ["."]
 
@@ -36,6 +37,7 @@ overflow-checks = false
 customhash = { path = "crates/customhash" }
 fyro-vector = { path = "crates/fyro-vector" }
 bsonic-dbcache = { path = "crates/bsonic-dbcache" }
+bsonic-mcp = { path = "crates/bsonic-mcp" }
 rust-zmalloc = { path = "crates/rust-zmalloc" }
 
 libc = "0.2"

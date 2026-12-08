@@ -66,6 +66,9 @@ fn write_profile() {
 }
 
 fn main() {
+   if env::args().nth(1).as_deref() == Some("mcp") {
+      std::process::exit(bsonic_mcp::run());
+   }
    if env::var("BSONIC_NULL_STORE").is_ok_and(|v| v == "1" || v == "true" || v == "yes") {
       bsonic::handler::conn::set_null_store(true);
       println!("  NULL_STORE=enabled (TCP network & parser benchmark mode)");

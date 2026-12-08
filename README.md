@@ -28,6 +28,7 @@
 - [Connecting with Existing Redis Clients](#-connecting-with-existing-redis-clients)
 - [Supported Data Structures & Commands](#-supported-data-structures--commands)
 - [Database Cache Proxy](#-database-cache-proxy)
+- [MCP Server](#-mcp-server)
 - [Performance & Benchmarks](#-performance--benchmarks)
 - [Configuration Reference](#-configuration-reference)
 - [Documentation & Community](#-documentation--community)
@@ -307,6 +308,52 @@ With the prefix `bsonic_test_` the collections are `bsonic_test_string`, `bsonic
 brew install redis
 export BSONIC_DB_UPSTREAM='mongodb+srv://user:password@cluster.example.mongodb.net/'
 cargo test --test atlas_redis_types -- --test-threads=1
+```
+
+---
+
+## 🔌 MCP Server
+
+`bsonic mcp` speaks the Model Context Protocol on stdio. `bsonic mcp --http <addr>` serves streamable HTTP at `/mcp`. When `BSONIC_MCP_TOKEN` is set, HTTP requests must send `Authorization: Bearer <token>`. Logs go to stderr. The Redis URL defaults to `redis://127.0.0.1:8000` (`BSONIC_URL`). Tools are a fixed allowlist: health, read commands, confirmed writes, a proxy `find`, Atlas mirror inspection, and `FT.SEARCH` KNN. `EVAL`, `MULTI`, `FLUSHALL`, `DEBUG`, and `CONFIG` are rejected.
+
+The agent skill in [`skills/bsonic`](skills/bsonic/SKILL.md) installs with `npx skills add 7erry/BSONic`.
+
+```bash
+cargo test -p bsonic-mcp
+```
+
+### Claude Code
+
+```bash
+claude mcp add bsonic \
+  -e BSONIC_URL="redis://127.0.0.1:8000" \
+  -e BSONIC_DB_UPSTREAM="mongodb+srv://user:pass@cluster.mongodb.net/" \
+  -- bsonic mcp
+```
+
+### Claude Desktop and Cursor
+
+```json
+{
+  "mcpServers": {
+    "bsonic": {
+      "command": "bsonic",
+      "args": ["mcp"],
+      "env": {
+        "BSONIC_URL": "redis://127.0.0.1:8000",
+        "BSONIC_ATLAS_DB": "bsonic"
+      }
+    }
+  }
+}
+```
+
+### Grok
+
+Run `bsonic mcp --http 127.0.0.1:8080` behind HTTPS with `BSONIC_MCP_TOKEN` set, then register:
+
+```json
+{"type":"mcp","server_url":"https://<your-domain>/mcp","server_label":"bsonic"}
 ```
 
 ---
