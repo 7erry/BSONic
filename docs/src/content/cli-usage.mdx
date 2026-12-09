@@ -11,15 +11,15 @@ BSONic is fully compatible with `redis-cli`:
 ```bash
 redis-cli -p 8000
 
-127.0.0.1:8000> SET user:1:name "Rana Dolui"
+127.0.0.1:8000> SET user:1:name "Terry Walters"
 OK
 127.0.0.1:8000> GET user:1:name
-"Rana Dolui"
-127.0.0.1:8000> HSET user:1 email "rana@example.com" role "admin"
+"Terry Walters"
+127.0.0.1:8000> HSET user:1 email "terry@example.com" role "admin"
 (integer) 2
 127.0.0.1:8000> HGETALL user:1
 1) "email"
-2) "rana@example.com"
+2) "terry@example.com"
 3) "role"
 4) "admin"
 127.0.0.1:8000> SET session:abc "token123" EX 3600
