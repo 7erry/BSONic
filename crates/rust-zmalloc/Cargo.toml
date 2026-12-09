@@ -3,6 +3,8 @@ name = "rust-zmalloc"
 version = "0.6.0"
 edition = "2024"
 license = "BSD-3-Clause"
+description = "BSONic memory allocator wrapper for mimalloc and jemalloc"
+repository = "https://github.com/7erry/BSONic"
 
 [dependencies]
 mimalloc = { version = "0.1", default-features = false, features = ["no_thp"] }

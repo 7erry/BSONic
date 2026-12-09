@@ -14,7 +14,7 @@
   <a href="https://github.com/7erry/BSONic/releases/latest"><img src="https://img.shields.io/github/v/release/7erry/BSONic?color=orange&label=version" alt="Latest Release"></a>
   <a href="https://github.com/7erry/BSONic/actions/workflows/ci.yml"><img src="https://github.com/7erry/BSONic/actions/workflows/ci.yml/badge.svg" alt="CI Status"></a>
   <a href="https://github.com/7erry/BSONic/actions/workflows/verus.yml"><img src="https://github.com/7erry/BSONic/actions/workflows/verus.yml/badge.svg" alt="Verus Invariants"></a>
-  <a href="https://github.com/7erry/BSONic/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0%20%7C%20MIT-blue.svg" alt="License"></a>
+  <a href="https://github.com/7erry/BSONic/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License"></a>
 </p>
 
 ---
@@ -66,20 +66,24 @@ In addition to standard Key-Value operations, BSONic natively integrates:
 
 ## 🐳 Quick Start with Docker
 
-The fastest way to get started with BSONic is using our official Docker image.
+Build and run BSONic locally with Docker.
 
-### Run with Docker
+> **Note**: Pre-built images will be published to Docker Hub and GitHub Container Registry once the repository is configured with secrets. For now, build from the included Dockerfile.
+
+### Build and Run with Docker
 
 ```bash
-# Pull the latest image
-docker pull 7erry/bsonic:latest
+# Clone and build the image
+git clone https://github.com/7erry/BSONic.git
+cd BSONic
+docker build -t bsonic:local .
 
 # Run BSONic mapping Redis port 6379 to BSONic's internal port 8000
 docker run -d \
   --name bsonic \
   -p 6379:8000 \
   -v bsonic-data:/data \
-  7erry/bsonic:latest
+  bsonic:local
 ```
 
 ### Verify with `redis-cli`
@@ -106,7 +110,8 @@ version: "3.8"
 
 services:
   bsonic:
-    image: 7erry/bsonic:latest
+    build: .
+    # Or use `image: 7erry/bsonic:latest` once published
     container_name: bsonic
     ports:
       - "6379:8000"
@@ -125,7 +130,7 @@ volumes:
 Launch with:
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
 ---
@@ -310,6 +315,26 @@ export BSONIC_DB_UPSTREAM='mongodb+srv://user:password@cluster.example.mongodb.n
 cargo test --test atlas_redis_types -- --test-threads=1
 ```
 
+### Cache Consistency
+
+BSONic's MongoDB proxy cache provides **eventual consistency** with the following guarantees and limitations:
+
+| Behavior | Description |
+| :--- | :--- |
+| **Invalidation on write** | Writes through BSONic (`insert`, `update`, `delete`) immediately invalidate cached `find` results for that collection. |
+| **No TTL** | Cached finds have no time-to-live. They remain valid until a write through BSONic invalidates them. |
+| **External writes are not seen** | Writes made directly to MongoDB/Atlas (bypassing BSONic) do **not** invalidate the cache. Applications that mix BSONic and direct MongoDB access will see stale reads. |
+| **Per-collection granularity** | Cache invalidation drops all cached finds for the entire collection, not individual documents. |
+
+**When stale reads can happen:**
+- Another application writes directly to MongoDB without going through BSONic.
+- A MongoDB trigger, scheduled job, or Atlas Data API modifies data.
+- Manual updates via `mongosh`, Compass, or the Atlas UI.
+
+**Recommendations:**
+- Route all application reads and writes through BSONic for consistent caching.
+- If external writes are unavoidable, consider restarting BSONic periodically or implementing application-level cache busting.
+
 ---
 
 ## 🔌 MCP Server
@@ -362,7 +387,9 @@ Run `bsonic mcp --http 127.0.0.1:8080` behind HTTPS with `BSONIC_MCP_TOKEN` set,
 
 In-memory rows were measured 2026-11-27 on Apple M4 Pro (`machdep.cpu.brand_string`), 14 CPUs (`hw.ncpu`), with `cargo bench --bench without_tcp -- bench` (default worker count = `allowed_cores()`, 14 on this machine). Median latency is the reciprocal of that throughput. Linux `io_uring` was not run (darwin). The loopback TCP table was measured 2026-11-30 on the same machine with redis-benchmark 8.12.0 (`/opt/homebrew/bin/redis-benchmark`) against this server on `127.0.0.1`, 16 concurrent clients, 100,000 requests, default 3-byte payload, no pipeline: `redis-benchmark -h 127.0.0.1 -p 65260 -c 16 -n 100000 -t set,get,incr,mset --precision 3`. Requests/sec, p50, and p99 are that run's latency summary. The server was release `bsonic` with `BSONIC_BIND=127.0.0.1`, `BSONIC_RDB_INTERVAL=0`, a temp RDB under `/tmp`, and `BSONIC_DB_UPSTREAM` unset (14 workers).
 
-### In-Memory Engine Throughput
+### In-Process Engine Throughput (no TCP)
+
+These numbers measure **raw engine performance** using `cargo bench --bench without_tcp`, calling the storage engine directly from Rust without network overhead. They represent theoretical maximum throughput of the core data structures.
 
 | Workload | Throughput | Median Latency |
 | :--- | :--- | :--- |
@@ -375,7 +402,9 @@ In-memory rows were measured 2026-11-27 on Apple M4 Pro (`machdep.cpu.brand_stri
 | **JSON.GET Documents** | **135.05M ops/sec** | 7 ns |
 | **HyperLogLog (`PFADD/PFCOUNT`)**| **521.29M ops/sec** | 2 ns |
 
-### Real TCP redis-benchmark (16 concurrent clients over loopback)
+### Real-World TCP Throughput (redis-benchmark over loopback)
+
+These numbers reflect actual client-visible performance using `redis-benchmark` over TCP on localhost (`127.0.0.1`). This includes network stack overhead, RESP parsing, and all protocol handling.
 
 | Command | Requests / sec | p50 Latency | p99 Latency |
 | :--- | :--- | :--- | :--- |
@@ -415,4 +444,4 @@ All configuration options can be passed via command-line arguments or environmen
 
 ## 📄 License
 
-BSONic is open-sourced under the terms of both the **Apache License (Version 2.0)** and the **MIT License**. You may choose either license at your option. See [LICENSE](LICENSE) for details.
+BSONic is licensed under the [Apache License, Version 2.0](LICENSE).
