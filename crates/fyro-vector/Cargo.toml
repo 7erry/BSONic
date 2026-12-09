@@ -5,6 +5,8 @@ edition = "2024"
 license = "Apache-2.0"
 description = "BSONic vector engine: SIMD distance kernels, quantization, HNSW and exact (FLAT) search"
 repository = "https://github.com/7erry/BSONic"
+keywords = ["vector", "hnsw", "simd", "similarity-search", "ann"]
+categories = ["algorithms", "science"]
 
 [lib]
 name = "fyro_vector"
