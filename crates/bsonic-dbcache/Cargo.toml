@@ -5,6 +5,8 @@ edition = "2024"
 license = "Apache-2.0"
 description = "BSONic MongoDB wire-protocol cache proxy"
 repository = "https://github.com/7erry/BSONic"
+keywords = ["mongodb", "cache", "proxy", "atlas"]
+categories = ["caching", "database"]
 
 [lib]
 name = "bsonic_dbcache"

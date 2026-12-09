@@ -5,6 +5,8 @@ edition = "2024"
 license = "Apache-2.0"
 description = "BSONic concurrent hash map with epoch-based reclamation"
 repository = "https://github.com/7erry/BSONic"
+keywords = ["hashmap", "concurrent", "lock-free", "ebr"]
+categories = ["data-structures", "concurrency"]
 
 [lib]
 name = "customhash"
@@ -16,7 +18,7 @@ crossbeam-epoch = "0.9"
 crossbeam-utils = "0.8"
 foldhash = "0.2"
 parking_lot = "0.12"
-rust-zmalloc = { path = "../rust-zmalloc" }
+rust-zmalloc = { path = "../rust-zmalloc", version = "0.6.0" }
 
 [dev-dependencies]
 dashmap = "6.2"

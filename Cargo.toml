@@ -40,11 +40,11 @@ incremental = false
 overflow-checks = false
 
 [dependencies]
-customhash = { path = "crates/customhash" }
-fyro-vector = { path = "crates/fyro-vector" }
-bsonic-dbcache = { path = "crates/bsonic-dbcache" }
-bsonic-mcp = { path = "crates/bsonic-mcp" }
-rust-zmalloc = { path = "crates/rust-zmalloc" }
+customhash = { path = "crates/customhash", version = "0.6.0" }
+fyro-vector = { path = "crates/fyro-vector", version = "0.6.0" }
+bsonic-dbcache = { path = "crates/bsonic-dbcache", version = "0.6.2" }
+bsonic-mcp = { path = "crates/bsonic-mcp", version = "0.6.2" }
+rust-zmalloc = { path = "crates/rust-zmalloc", version = "0.6.0" }
 
 libc = "0.2"
 mio = { version = "1.2", features = ["net", "os-poll"] }
