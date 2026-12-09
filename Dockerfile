@@ -19,13 +19,14 @@ COPY crates/customhash/Cargo.toml crates/customhash/
 COPY crates/fyro-vector/Cargo.toml crates/fyro-vector/
 COPY crates/rust-zmalloc/Cargo.toml crates/rust-zmalloc/
 COPY crates/bsonic-dbcache/Cargo.toml crates/bsonic-dbcache/
+COPY crates/bsonic-mcp/Cargo.toml crates/bsonic-mcp/
 COPY benches ./benches
 
 # Cache registry dependencies separately from workspace source changes.
 RUN mkdir src && touch src/lib.rs src/main.rs \
     && for crate in crates/*; do mkdir "$crate/src" && touch "$crate/src/lib.rs"; done \
     && cargo build --locked --release --lib --features "io-uring $FEATURES" \
-    && cargo clean --release -p bsonic -p customhash -p fyro-vector -p rust-zmalloc -p bsonic-dbcache
+    && cargo clean --release -p bsonic -p customhash -p fyro-vector -p rust-zmalloc -p bsonic-dbcache -p bsonic-mcp
 
 COPY crates ./crates
 RUN cargo build --locked --release --lib --features "io-uring $FEATURES" \

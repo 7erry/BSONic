@@ -5,7 +5,7 @@ edition = "2024"
 license = "Apache-2.0"
 description = "MCP server for the BSONic Redis protocol, vector search, and Atlas cache proxy"
 repository = "https://github.com/7erry/BSONic"
-keywords = ["mcp", "redis", "model-context-protocol"]
+keywords = ["mcp", "redis", "llm"]
 categories = ["network-programming"]
 
 [dependencies]
