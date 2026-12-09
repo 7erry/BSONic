@@ -22,8 +22,8 @@ jobs:
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -37,7 +37,7 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: |
-            ${{ secrets.DOCKER_USERNAME }}/bsonic
+            ${{ secrets.DOCKERHUB_USERNAME }}/bsonic
             ghcr.io/${{ github.repository }}
           # `latest` only for stable releases (vX.Y.Z); a pre-release such
           # as v1.2.0-rc.1 gets its version tag but never moves `latest`.
@@ -59,9 +59,51 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
+  crates-io:
+    name: Publish to crates.io
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Rust Cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Publish to crates.io
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          # Publish internal crates in dependency order
+          # Note: Version specifiers must be added to path deps before this will work
+          # See PR description for the publish order:
+          # 1. rust-zmalloc (no deps)
+          # 2. customhash (depends on rust-zmalloc)
+          # 3. fyro-vector (no deps)
+          # 4. bsonic-dbcache (no deps)
+          # 5. bsonic-mcp (no deps)
+          # 6. bsonic (depends on all above)
+          
+          echo "Publishing is currently manual - internal crates must be published first"
+          echo "See PR description for instructions"
+          # Uncomment once internal crates are on crates.io:
+          # cargo publish -p rust-zmalloc --no-verify
+          # sleep 30
+          # cargo publish -p customhash --no-verify
+          # sleep 30
+          # cargo publish -p fyro-vector --no-verify
+          # cargo publish -p bsonic-dbcache --no-verify
+          # cargo publish -p bsonic-mcp --no-verify
+          # sleep 30
+          # cargo publish --no-verify
+
   publish-release:
     name: Publish Release Notes
-    needs: [docker]
+    needs: [docker, crates-io]
     runs-on: ubuntu-latest
     permissions:
       contents: write

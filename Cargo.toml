@@ -3,6 +3,12 @@ name = "bsonic"
 version = "0.6.2"
 edition = "2024"
 license = "Apache-2.0"
+description = "Redis-compatible in-memory database with MongoDB Atlas wire-protocol cache proxy"
+repository = "https://github.com/7erry/BSONic"
+documentation = "https://github.com/7erry/BSONic#readme"
+readme = "README.md"
+keywords = ["redis", "mongodb", "cache", "database", "in-memory"]
+categories = ["database", "caching", "network-programming"]
 autobins = false
 
 [workspace]
