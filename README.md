@@ -53,12 +53,12 @@ In addition to standard Key-Value operations, BSONic natively integrates:
 
 ## ⚡ Key Features
 
-- **🚀 Extreme Throughput & Low Latency**: 20M+ to 97M+ ops/sec in-memory, 200k+ ops/sec over standard loopback TCP sockets per core with p99 latency < 0.2 ms.
-- **🔌 100% Redis® Wire-Compatible**: Speaks standard RESP2/RESP3. Zero code changes required for existing clients (`redis-cli`, `redis-py`, `ioredis`, `go-redis`, `redis-rs`), ORMs, or microservices.
+- **🚀 High Throughput & Low Latency**: In-process engine benchmarks show 60M–368M ops/sec on Apple M4 Pro (see [Performance & Benchmarks](#-performance--benchmarks)). Real-world TCP throughput with `redis-benchmark` over loopback reaches 160K+ ops/sec with p99 < 0.25 ms.
+- **🔌 Redis® Wire-Compatible**: Speaks standard RESP2/RESP3. Works with existing clients (`redis-cli`, `redis-py`, `ioredis`, `go-redis`, `redis-rs`), ORMs, and microservices for supported commands (see [Supported Commands](#-supported-data-structures--commands)).
 - **🧠 Native Vector Search (HNSW)**: Approximate Nearest Neighbor (ANN) search with cosine, L2, and IP distance kernels, SIMD acceleration (AVX-512, AVX2, NEON), and scalar quantization.
 - **📄 Native JSON Documents**: Full support for hierarchical JSON storage, path-based access, and atomic mutations.
 - **🛡️ Formal Invariant Verification**: Memory safety invariants, non-tearing seqlock reads, CRC routing, and buffer framing are formally proved with **Verus**.
-- **🍃 MongoDB Atlas Cache Proxy**: OP_MSG `find`/`insert`/`update`/`delete` in front of Atlas. Cached finds are invalidated when that collection is written.
+- **🍃 MongoDB Atlas Cache Proxy**: MongoDB wire protocol (`OP_MSG` and `OP_QUERY` for handshake) in front of Atlas. Supports `find`/`insert`/`update`/`delete`; cached finds are invalidated when that collection is written.
 - **🌐 Distributed Clustering**: 16,384 hash slots, Raft-based master-replica synchronization, gossip bus, and automated slot migration.
 - **💾 Dual Durability**: Point-in-time snapshotting (RDB) and Append-Only File (AOF) persistence for crash-safe durability.
 
@@ -66,24 +66,17 @@ In addition to standard Key-Value operations, BSONic natively integrates:
 
 ## 🐳 Quick Start with Docker
 
-Build and run BSONic locally with Docker.
+The fastest way to get started with BSONic is using our official Docker image from [Docker Hub](https://hub.docker.com/r/7erry/bsonic).
 
-> **Note**: Pre-built images will be published to Docker Hub and GitHub Container Registry once the repository is configured with secrets. For now, build from the included Dockerfile.
-
-### Build and Run with Docker
+### Run with Docker
 
 ```bash
-# Clone and build the image
-git clone https://github.com/7erry/BSONic.git
-cd BSONic
-docker build -t bsonic:local .
-
-# Run BSONic mapping Redis port 6379 to BSONic's internal port 8000
+# Pull and run the latest image
 docker run -d \
   --name bsonic \
   -p 6379:8000 \
   -v bsonic-data:/data \
-  bsonic:local
+  7erry/bsonic:latest
 ```
 
 ### Verify with `redis-cli`
@@ -110,8 +103,7 @@ version: "3.8"
 
 services:
   bsonic:
-    build: .
-    # Or use `image: 7erry/bsonic:latest` once published
+    image: 7erry/bsonic:latest
     container_name: bsonic
     ports:
       - "6379:8000"
@@ -130,7 +122,7 @@ volumes:
 Launch with:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
 
 ---
