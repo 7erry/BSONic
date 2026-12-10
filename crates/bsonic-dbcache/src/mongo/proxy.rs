@@ -453,8 +453,8 @@ fn percent_decode(value: &str) -> String {
 #[cfg(test)]
 mod tests {
    use super::*;
-   use crate::mongo::wire::{read_op_msg, write_op_msg, OP_QUERY, OP_REPLY};
    use crate::mongo::backend::MemoryBackend;
+   use crate::mongo::wire::{OP_QUERY, OP_REPLY, read_op_msg, write_op_msg};
    use std::io::{Read, Write};
    use std::net::TcpStream;
 

@@ -75,7 +75,10 @@ fn parse_op_query(payload: &[u8]) -> io::Result<Document> {
    }
    let doc_len = i32::from_le_bytes(payload[doc_start..doc_start + 4].try_into().unwrap()) as usize;
    if doc_len < 5 || doc_start + doc_len > payload.len() {
-      return Err(io::Error::new(io::ErrorKind::InvalidData, "bad OP_QUERY doc"));
+      return Err(io::Error::new(
+         io::ErrorKind::InvalidData,
+         "bad OP_QUERY doc",
+      ));
    }
    let mut query: Document = from_slice(&payload[doc_start..doc_start + doc_len])
       .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
