@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-10
+
+### Added
+- **Legacy MongoDB Driver Handshake Support**: The MongoDB wire-protocol proxy now handles legacy `OP_QUERY` handshake requests (`hello`/`isMaster` on `admin.$cmd`) and replies with `OP_REPLY`, enabling Node.js driver 6.22+ and other drivers to connect without requiring `serverApi: { version: '1' }`.
+
+### Fixed
+- **README Accuracy**: Corrected throughput claims to match benchmark evidence (60M–368M in-process, 160K+ TCP loopback) and softened Redis compatibility claim to "Redis® Wire-Compatible".
+
 ## [0.6.2] - 2026-12-03
 
 ### Changed

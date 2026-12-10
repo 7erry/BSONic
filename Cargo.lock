@@ -229,7 +229,7 @@ dependencies = [
 
 [[package]]
 name = "bsonic"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "arc-swap",
  "bsonic-dbcache",
@@ -259,7 +259,7 @@ dependencies = [
 
 [[package]]
 name = "bsonic-dbcache"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "base64 0.23.1",
  "bson",
@@ -272,7 +272,7 @@ dependencies = [
 
 [[package]]
 name = "bsonic-mcp"
-version = "0.6.2"
+version = "0.6.3"
 dependencies = [
  "anyhow",
  "axum",
