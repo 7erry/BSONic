@@ -1,6 +1,6 @@
 use super::backend::{AtlasBackend, FindQuery, MongoBackend, find_reply};
 use super::scram::ScramServer;
-use super::wire::{command_name, read_op_msg, write_op_msg};
+use super::wire::{command_name, read_message, write_reply};
 use crate::config::AuthUsers;
 use bson::{Binary, Bson, Document, doc};
 use std::collections::HashMap;
@@ -145,9 +145,9 @@ fn serve_conn<B: MongoBackend + 'static>(stream: TcpStream, shared: &Shared<B>) 
       next_id: 1,
    };
    loop {
-      let (request_id, body) = read_op_msg(&mut reader)?;
+      let (request_id, op, body) = read_message(&mut reader)?;
       let reply = dispatch(&body, shared, &mut session);
-      write_op_msg(&mut writer, request_id, &reply)?;
+      write_reply(&mut writer, request_id, op, &reply)?;
       writer.flush()?;
    }
 }
@@ -453,8 +453,9 @@ fn percent_decode(value: &str) -> String {
 #[cfg(test)]
 mod tests {
    use super::*;
+   use crate::mongo::wire::{read_op_msg, write_op_msg, OP_QUERY, OP_REPLY};
    use crate::mongo::backend::MemoryBackend;
-   use std::io::Write;
+   use std::io::{Read, Write};
    use std::net::TcpStream;
 
    fn roundtrip(stream: &mut TcpStream, id: i32, cmd: Document) -> Document {
@@ -463,6 +464,40 @@ mod tests {
       let (got, body) = read_op_msg(stream).unwrap();
       assert_eq!(got, id);
       body
+   }
+
+   fn write_op_query(stream: &mut impl Write, id: i32, collection: &str, query: &Document) {
+      let query_bytes = bson::to_vec(query).unwrap();
+      let coll_bytes = collection.as_bytes();
+      let len = (16 + 4 + coll_bytes.len() + 1 + 8 + query_bytes.len()) as i32;
+      let mut buf = Vec::with_capacity(len as usize);
+      buf.extend_from_slice(&len.to_le_bytes());
+      buf.extend_from_slice(&id.to_le_bytes());
+      buf.extend_from_slice(&0i32.to_le_bytes()); // responseTo
+      buf.extend_from_slice(&OP_QUERY.to_le_bytes());
+      buf.extend_from_slice(&0i32.to_le_bytes()); // flags
+      buf.extend_from_slice(coll_bytes);
+      buf.push(0); // null terminator
+      buf.extend_from_slice(&0i32.to_le_bytes()); // numberToSkip
+      buf.extend_from_slice(&(-1i32).to_le_bytes()); // numberToReturn
+      buf.extend_from_slice(&query_bytes);
+      stream.write_all(&buf).unwrap();
+   }
+
+   fn read_op_reply(stream: &mut impl Read) -> (i32, Document) {
+      let mut len_buf = [0u8; 4];
+      stream.read_exact(&mut len_buf).unwrap();
+      let len = i32::from_le_bytes(len_buf) as usize;
+      let mut rest = vec![0u8; len - 4];
+      stream.read_exact(&mut rest).unwrap();
+      let response_to = i32::from_le_bytes(rest[4..8].try_into().unwrap());
+      let op = i32::from_le_bytes(rest[8..12].try_into().unwrap());
+      assert_eq!(op, OP_REPLY);
+      // After header: responseFlags(4) + cursorID(8) + startingFrom(4) + numberReturned(4) = 20
+      // But rest starts after length, so: requestID(4) + responseTo(4) + opCode(4) + 20 = 32
+      let doc_start = 32;
+      let doc: Document = bson::from_slice(&rest[doc_start..]).unwrap();
+      (response_to, doc)
    }
 
    #[test]
@@ -552,5 +587,29 @@ mod tests {
          .get_array("firstBatch")
          .unwrap();
       assert!(batch.is_empty());
+   }
+
+   #[test]
+   fn op_query_hello_handshake() {
+      let addr = spawn_mongo_proxy(MemoryBackend::new(), &AuthUsers::default()).unwrap();
+      let mut stream = TcpStream::connect(addr).unwrap();
+
+      write_op_query(&mut stream, 1, "admin.$cmd", &doc! { "isMaster": 1_i32 });
+      stream.flush().unwrap();
+      let (response_to, reply) = read_op_reply(&mut stream);
+      assert_eq!(response_to, 1);
+      assert_eq!(reply.get_f64("ok").unwrap(), 1.0);
+      assert!(reply.get_bool("ismaster").unwrap());
+      assert!(reply.get_i32("maxWireVersion").is_ok());
+
+      write_op_query(&mut stream, 2, "admin.$cmd", &doc! { "hello": 1_i32 });
+      stream.flush().unwrap();
+      let (response_to, reply) = read_op_reply(&mut stream);
+      assert_eq!(response_to, 2);
+      assert_eq!(reply.get_f64("ok").unwrap(), 1.0);
+      assert!(reply.get_bool("isWritablePrimary").unwrap());
+
+      let hello = roundtrip(&mut stream, 3, doc! { "hello": 1_i32, "$db": "admin" });
+      assert_eq!(hello.get_f64("ok").unwrap(), 1.0);
    }
 }
